@@ -1,119 +1,364 @@
-# Estabilidade Decisória sob Perturbações Numéricas na Inferência Homomórfica de Risco de Crédito
+# Fidelidade Numérica e Estabilidade Decisória na Inferência Homomórfica de Modelos de Risco Financeiro: Uma Avaliação Experimental de TFHE e CKKS
 
-Kethlen Martins da Silva
+**Kethlen Martins da Silva**
+Instituto de Tecnologia e Liderança — Inteli
 
-**Resumo.** A definir.
+## Resumo
 
-**Palavras-chave:** A definir.
+A avaliação de risco financeiro pode exigir o processamento de informações sensíveis em infraestrutura externa. A criptografia totalmente homomórfica (Fully Homomorphic Encryption — FHE) permite computar sobre dados cifrados, mas exige adaptações na representação numérica e nas operações dos modelos preditivos. Este trabalho examina como essas adaptações afetam a fidelidade das previsões e a estabilidade de decisões financeiras em implementações TFHE e CKKS. A pesquisa reúne dois estudos: uma análise da precisão de quantização de uma árvore de decisão aplicada a 49.916 empréstimos imobiliários do Freddie Mac e uma comparação exploratória entre Concrete ML e CKKSML na inferência de uma função financeira afim inspirada no modelo de Zmijewski, com demonstrações contábeis brasileiras da Comissão de Valores Mobiliários. No primeiro estudo, configurações que preservaram as métricas discriminatórias ainda alcançaram discordância decisória máxima de 72,58%, mesmo com menor erro absoluto médio. No segundo, uma execução pareada separou os erros da adaptação numérica daqueles da avaliação homomórfica. O ponto central é simples: fidelidade numérica, desempenho preditivo, estabilidade decisória e custo computacional precisam ser medidos separadamente em aplicações financeiras de FHE.
+
+**Palavras-chave:** criptografia totalmente homomórfica; TFHE; CKKS; risco financeiro; quantização; estabilidade decisória.
+
+## Abstract
+
+Machine learning models used in financial risk assessment process potentially sensitive information whose confidentiality may be compromised when inference is outsourced to external infrastructures. Fully Homomorphic Encryption (FHE) enables computation over encrypted data, but its application to predictive models requires adaptations in numerical representations and mathematical operations. This study investigates the effects of such adaptations on prediction fidelity and decision stability using TFHE- and CKKS-based implementations. The methodology comprises two experimental studies: an analysis of quantization precision in a decision tree evaluated on 49,916 Freddie Mac mortgage loans, and an exploratory comparison between Concrete ML and CKKSML for evaluating an affine financial function inspired by the Zmijewski model using Brazilian corporate financial statements. In the first study, configurations preserving discrimination metrics exhibited a maximum decision disagreement rate of 72.58%, despite reductions in mean absolute error. In the second, paired encrypted inference revealed distinct contributions from numerical adaptation and homomorphic execution errors. The results highlight the importance of jointly evaluating numerical fidelity, predictive performance, decision stability, and computational cost in financial applications of FHE.
+
+**Keywords:** fully homomorphic encryption; TFHE; CKKS; financial risk; quantization; decision stability.
 
 ## 1. Introdução
 
-Modelos de aprendizado de máquina são utilizados na estimativa do risco de crédito e no suporte a decisões financeiras. Entretanto, o processamento de informações sensíveis em infraestruturas externas apresenta desafios relacionados à confidencialidade dos dados.
+Avaliar riscos financeiros faz parte de atividades como concessão de crédito, investimento e acompanhamento da saúde financeira de empresas. Modelos estatísticos e computacionais transformam informações contábeis, características contratuais e históricos financeiros em indicadores de apoio à decisão.
 
-A criptografia totalmente homomórfica (FHE) permite realizar operações sobre dados cifrados sem exigir sua decifragem pela entidade responsável pela computação. Sua aplicação à inferência de modelos preditivos pode envolver adaptações na representação numérica dos dados e das operações realizadas pelo modelo.
+Infraestruturas distribuídas e serviços externos de processamento trazem uma dificuldade concreta: quem processa os dados pode precisar recebê-los em texto claro. A criptografia convencional os protege durante armazenamento e transmissão, mas normalmente não durante o cálculo.
 
-No contexto de crédito, as previsões produzidas por um modelo podem ser utilizadas como entradas de políticas de decisão, determinando, por exemplo, a aprovação de uma operação ou suas condições financeiras. Dessa forma, diferenças numéricas entre as previsões de um modelo convencional e de sua versão adaptada à inferência homomórfica podem resultar em decisões distintas.
+A criptografia totalmente homomórfica oferece uma alternativa: permite avaliar funções diretamente sobre dados cifrados. Desde a construção de Gentry (2009), surgiram esquemas com perfis distintos de eficiência e aplicabilidade, entre eles TFHE (Chillotti et al., 2020) e CKKS (Cheon et al., 2017).
 
-Este trabalho investiga como as propriedades das políticas de decisão de crédito influenciam os efeitos das perturbações numéricas associadas à inferência homomórfica, considerando os compromissos entre estabilidade decisória, impacto econômico e eficiência computacional.
+Esses esquemas apresentam características distintas quanto à representação numérica e às operações suportadas. Implementações de inferência baseadas em TFHE frequentemente empregam quantização para representar valores originalmente contínuos em domínios discretos, enquanto CKKS permite operações aproximadas sobre valores reais ou complexos.
 
-A investigação restringe-se à inferência sobre dados cifrados, mantendo o treinamento dos modelos em texto claro. Nesta etapa, a avaliação experimental concentra-se em uma árvore de decisão adaptada à biblioteca Concrete ML e em políticas de decisão por limiar.
+No contexto financeiro, tais diferenças não se restringem à precisão computacional. Indicadores produzidos por modelos de risco podem ser utilizados em políticas que transformam previsões contínuas em decisões discretas. Uma pequena perturbação numérica pode, portanto, modificar uma decisão quando o resultado se encontra próximo a um limiar operacional.
 
-## 2. Trabalhos relacionados
+Por isso, preservar métricas tradicionais de aprendizado de máquina não basta para assegurar equivalência funcional entre um modelo convencional e sua implementação homomórfica.
 
-Frery et al. (2023) investigam a inferência privada de modelos baseados em árvores utilizando TFHE. O trabalho utiliza representações quantizadas e mecanismos de bootstrapping programável para realizar a avaliação homomórfica desses modelos.
+Diante desse problema, este trabalho investiga a seguinte questão de pesquisa:
 
-Cong et al. investigam a avaliação privada de árvores de decisão sobre entradas cifradas em lote, considerando a eficiência computacional e de comunicação.
+**Como as adaptações numéricas necessárias à inferência homomórfica influenciam a fidelidade dos indicadores financeiros e a estabilidade das decisões derivadas desses indicadores?**
 
-No domínio financeiro, Yılmaz et al. (2026) investigam a aplicação de criptografia homomórfica em tarefas de classificação financeira utilizando Concrete ML. Allavarpu et al. (2025) apresentam uma abordagem baseada em redes neurais e criptografia homomórfica aplicada à análise de risco de crédito.
+A investigação reúne dois estudos. O primeiro analisa como a precisão de quantização afeta previsões e decisões em risco de crédito imobiliário. O segundo compara, de forma exploratória, implementações TFHE e CKKS ao avaliar uma função financeira em dados contábeis brasileiros.
 
-O presente trabalho concentra-se na avaliação das decisões derivadas das previsões produzidas por modelos adaptados à inferência homomórfica.
+As principais contribuições deste trabalho são:
 
-## 3. Fundamentação
+1. Uma metodologia de avaliação que distingue erros de adaptação numérica, simulação e execução homomórfica.
+2. Uma análise matemática da relação entre erro absoluto médio e discordância de decisões por limiar.
+3. Uma avaliação empírica da estabilidade decisória de uma árvore de decisão quantizada sobre dados reais de crédito imobiliário.
+4. Uma prova de viabilidade da inferência homomórfica pareada com TFHE e CKKS sobre dados financeiros brasileiros.
 
-### 3.1. Inferência homomórfica e representação numérica
+O trabalho restringe-se à inferência homomórfica, mantendo o treinamento dos modelos em texto claro.
 
-A criptografia homomórfica permite realizar operações sobre dados cifrados de modo que, após a decifragem, seja possível recuperar o resultado correspondente à computação realizada, conforme as propriedades do esquema utilizado.
+## 2. Fundamentação teórica
 
-A adaptação de modelos de aprendizado de máquina à inferência homomórfica depende das operações e representações numéricas suportadas pela implementação criptográfica.
+### 2.1. Criptografia totalmente homomórfica
 
-O Concrete ML utiliza representações quantizadas para adaptar modelos preditivos à computação homomórfica baseada em TFHE. A quantização representa valores numéricos por meio de um conjunto discreto de valores, cuja granularidade depende da configuração utilizada.
+Um esquema de criptografia homomórfica permite avaliar funções sobre dados cifrados de modo que o resultado, após a decifragem, corresponda à avaliação da função sobre os dados originais, respeitando as propriedades e limitações do esquema empregado.
 
-Essa adaptação pode produzir diferenças entre as previsões do modelo original e aquelas obtidas pelo modelo quantizado. A análise dessas diferenças deve distinguir os efeitos da adaptação numérica daqueles associados à execução criptográfica.
-
-### 3.2. Políticas de decisão de crédito
-
-Um modelo preditivo de risco de crédito produz estimativas que podem ser utilizadas como entradas de políticas de decisão.
-
-Neste trabalho, uma política de decisão é compreendida como uma regra que transforma previsões e informações contextuais em decisões financeiras.
-
-Seja $p_i$ a previsão de risco associada à observação $i$ e $z_i$ o conjunto de informações contextuais utilizadas pela política. A decisão correspondente pode ser representada por
+Considere um esquema constituído pelos algoritmos de geração de chaves, cifragem, avaliação e decifragem:
 
 $$
-d_i=\pi(p_i,z_i),
+(pk,sk,evk)\leftarrow KeyGen(1^\lambda),
 $$
 
-em que $\pi$ representa a política de decisão.
-
-Nesta etapa, considera-se uma política binária de aprovação por limiar, definida como
-
 $$
-d_i(\tau)=\mathbb{1}[p_i\leq\tau],
+c_i\leftarrow Enc(pk,x_i),
 $$
 
-em que $\tau$ representa o limiar de aprovação, 1 representa aprovação e 0 representa rejeição.
-
-A política é utilizada como instrumento de análise experimental, sem representar necessariamente uma regra operacional de concessão de crédito.
-
-### 3.3. Perturbações numéricas e estabilidade decisória
-
-Sejam $p_i$ e $\hat{p}_i$ as previsões correspondentes do modelo de referência e do modelo adaptado à inferência homomórfica, respectivamente.
-
-A perturbação numérica é definida como
-
 $$
-\varepsilon_i=\hat{p}_i-p_i.
+c_f\leftarrow Eval(evk,f,c_1,\ldots,c_n),
 $$
 
-A magnitude das diferenças entre as previsões é avaliada por meio do erro absoluto médio (MAE):
-
 $$
-\mathrm{MAE}=
-\frac{1}{N}
-\sum_{i=1}^{N}|p_i-\hat{p}_i|.
+\hat{y}\leftarrow Dec(sk,c_f),
 $$
 
-Para avaliar os efeitos dessas diferenças sobre as decisões, utiliza-se a taxa de discordância decisória (DDR, do inglês Decision Disagreement Rate), definida como
+em que $\lambda$ representa o parâmetro de segurança, $pk$ a chave pública, $sk$ a chave secreta e $evk$ o material criptográfico necessário à avaliação.
+
+A propriedade de correção estabelece que o resultado decriptado deve corresponder à função avaliada no domínio de mensagens do esquema. Para esquemas de aritmética aproximada, a equivalência é expressa em termos de um erro numérico admissível.
+
+A possibilidade de avaliar funções arbitrárias sobre dados cifrados fundamenta a criptografia totalmente homomórfica. Entretanto, a execução prática dessas funções depende de fatores como profundidade multiplicativa, crescimento de ruído, representação das mensagens e parâmetros criptográficos.
+
+### 2.2. TFHE e representação quantizada
+
+O esquema TFHE, desenvolvido a partir de construções baseadas em Learning With Errors e variantes sobre estruturas algébricas, utiliza técnicas de bootstrapping para viabilizar computações homomórficas sobre mensagens cifradas.
+
+Uma característica relevante de implementações modernas dessa família é o programmable bootstrapping, que permite combinar a renovação criptográfica do ciphertext com a avaliação de determinadas funções.
+
+No contexto de aprendizado de máquina, a biblioteca Concrete ML adapta modelos convencionais para representações compatíveis com a computação homomórfica inteira.
+
+Uma transformação de quantização uniforme pode ser representada genericamente por:
 
 $$
-D(\tau)=
-\frac{1}{N}
+q(x)=\operatorname{clip}\left(
+\operatorname{round}\left(\frac{x}{s}\right)+z,
+q_{\min},q_{\max}
+\right),
+$$
+
+em que $s$ representa o fator de escala, $z$ o ponto zero e $q_{\min}$ e $q_{\max}$ os limites da representação discreta.
+
+A reconstrução aproximada do valor original é dada por:
+
+$$
+\tilde{x}=s(q(x)-z).
+$$
+
+O número de bits influencia a quantidade de valores representáveis e, consequentemente, a granularidade da quantização. Contudo, a fidelidade final de um modelo depende também das faixas de calibração, dos parâmetros quantizados, das operações intermediárias e da representação das saídas.
+
+A execução criptográfica pode preservar exatamente o resultado do circuito inteiro, mesmo quando esse resultado difere substancialmente da referência original em ponto flutuante.
+
+### 2.3. CKKS e aritmética aproximada
+
+O esquema CKKS, apresentado por Cheon et al. (2017), foi desenvolvido para permitir computações homomórficas aproximadas sobre valores reais e complexos.
+
+Diferentemente de representações estritamente inteiras, CKKS utiliza uma codificação com fator de escala que permite representar valores contínuos em estruturas polinomiais compatíveis com operações criptográficas.
+
+De maneira simplificada, um valor real $x$ pode ser associado a uma representação escalada:
+
+$$
+m\approx\Delta x,
+$$
+
+em que $\Delta$ representa o fator de escala.
+
+Durante operações multiplicativas, a escala e o ruído podem crescer. Operações de rescaling permitem controlar esse crescimento, consumindo níveis da cadeia de módulos e introduzindo erros adicionais de aproximação.
+
+A configuração de CKKS envolve parâmetros como dimensão do anel, cadeia de módulos, escala e profundidade multiplicativa.
+
+Outra característica relevante é a possibilidade de packing, que permite representar múltiplos valores em um mesmo ciphertext e realizar operações paralelas sobre esses valores.
+
+Neste trabalho, utiliza-se CKKSML, uma biblioteca de inferência homomórfica com backend OpenFHE. A avaliação experimental considera a versão disponível durante o desenvolvimento da pesquisa.
+
+### 2.4. Comparação entre TFHE e CKKS
+
+| Característica | TFHE / Concrete ML | CKKS / CKKSML |
+|---|---|---|
+| Representação utilizada | Valores discretos quantizados | Aritmética aproximada |
+| Adaptação numérica | Quantização de entradas, parâmetros e operações | Codificação, escala e aproximação de operações |
+| Operações características | Circuitos inteiros e funções compatíveis com bootstrapping programável | Operações aritméticas sobre valores codificados |
+| Paralelismo | Dependente da implementação e do circuito | Packing de múltiplos valores |
+| Fontes de desvio | Adaptação numérica e eventuais falhas de avaliação | Codificação, aproximação e operações criptográficas |
+| Parâmetros relevantes | Precisão de quantização e configuração criptográfica | Dimensão do anel, escala, módulos e profundidade |
+
+As diferenças apresentadas referem-se às propriedades dos esquemas e às implementações utilizadas. Não existe equivalência direta entre o número de bits de quantização do Concrete ML e os parâmetros de escala do CKKS.
+
+### 2.5. Avaliação de risco financeiro
+
+A avaliação quantitativa de riscos financeiros possui uma tradição anterior à utilização contemporânea de aprendizado de máquina.
+
+Beaver (1966) investigou a capacidade de indicadores contábeis individuais de distinguir empresas financeiramente saudáveis de empresas em dificuldades. Posteriormente, Altman (1968) utilizou análise discriminante multivariada para combinar diferentes dimensões da saúde financeira empresarial.
+
+A formulação clássica do Z-Score de Altman, expressa com razões em escala decimal, é:
+
+$$
+Z_A=1.2X_1+1.4X_2+3.3X_3+0.6X_4+0.999X_5,
+$$
+
+em que os indicadores representam capital de giro, lucros retidos, resultado operacional, relação entre valor de mercado do patrimônio e passivo, e giro dos ativos.
+
+Zmijewski (1984), por sua vez, investigou problemas metodológicos associados à estimação de modelos de dificuldades financeiras, particularmente os vieses decorrentes da seleção amostral e da utilização de observações com informações completas.
+
+A formulação Probit associa uma variável latente a uma combinação linear dos indicadores:
+
+$$
+Z_m=\beta_0+\boldsymbol{\beta}^{T}\mathbf{x}.
+$$
+
+A transformação probabilística correspondente é dada por:
+
+$$
+P(Y=1\mid\mathbf{x})=\Phi(Z_m),
+$$
+
+em que $\Phi$ representa a função de distribuição acumulada da normal padrão.
+
+A aplicação de coeficientes históricos a uma população distinta não assegura, entretanto, que essa transformação produza probabilidades calibradas para a nova população.
+
+Neste trabalho, Altman constitui fundamentação financeira complementar. A avaliação brasileira utiliza uma função afim inspirada em Zmijewski, sem pretensão de validar sua capacidade preditiva de falência.
+
+## 3. Trabalhos relacionados
+
+A aplicação de criptografia homomórfica à inferência de aprendizado de máquina envolve desafios relacionados à compatibilidade das operações, à precisão numérica e à eficiência computacional.
+
+Frery et al. (2023) investigam a avaliação privada de modelos baseados em árvores utilizando TFHE. A representação quantizada e a utilização de mecanismos de avaliação compatíveis com o esquema permitem adaptar modelos que dependem de comparações e operações discretas.
+
+No domínio financeiro, Yılmaz et al. (2026) investigam a aplicação de Concrete ML à avaliação de indicadores financeiros de companhias abertas turcas. O estudo utiliza modelos de aprendizado de máquina associados a scores financeiros, estabelecendo uma conexão entre técnicas de inferência homomórfica e indicadores derivados de demonstrações contábeis.
+
+A utilização desses indicadores apresenta uma característica particularmente relevante para a avaliação criptográfica: quando sua formulação matemática é conhecida, é possível estabelecer uma referência determinística para medir os desvios introduzidos por diferentes implementações.
+
+| Trabalho | Domínio | Abordagem | Relação com esta pesquisa |
+|---|---|---|---|
+| Altman (1968) | Dificuldades financeiras | Análise discriminante multivariada | Fundamentação de scores contábeis |
+| Zmijewski (1984) | Dificuldades financeiras | Modelos Probit e análise de vieses | Fundamentação da função financeira |
+| Cheon et al. (2017) | Criptografia | Aritmética homomórfica aproximada | Fundamentação de CKKS |
+| Chillotti et al. (2020) | Criptografia | Computação homomórfica baseada em torus | Fundamentação de TFHE |
+| Frery et al. (2023) | Aprendizado de máquina privado | Inferência de árvores com TFHE | Adaptação de modelos quantizados |
+| Yılmaz et al. (2026) | Avaliação financeira privada | Concrete ML e indicadores financeiros | Referência experimental financeira |
+
+O presente trabalho combina essas perspectivas ao investigar não apenas a execução homomórfica, mas também a propagação de desvios numéricos até regras de decisão.
+
+Não se pretende estabelecer uma lacuna exaustiva da literatura ou reivindicar ineditismo teórico. A contribuição concentra-se na integração dessas dimensões em um protocolo experimental aplicado a dados financeiros reais.
+
+## 4. Formulação do problema
+
+### 4.1. Decomposição das perturbações numéricas
+
+Seja $f$ um modelo de referência em ponto flutuante. A adaptação desse modelo para inferência homomórfica produz uma implementação $f_a$, cuja representação numérica pode diferir da original.
+
+Definem-se quatro resultados:
+
+$$
+p_i=f(x_i),
+$$
+
+$$
+p_i^{a}=f_a(x_i),
+$$
+
+$$
+p_i^{s}=f_s(x_i),
+$$
+
+$$
+p_i^{h}=Dec(sk,Eval(evk,f_a,Enc(pk,x_i))).
+$$
+
+Esses resultados correspondem, respectivamente, à referência convencional, à execução adaptada em texto claro, à simulação e à execução homomórfica real.
+
+A perturbação total é dada por:
+
+$$
+\varepsilon_i=p_i^{h}-p_i.
+$$
+
+Adicionando e subtraindo os resultados intermediários, obtém-se:
+
+$$
+\varepsilon_i=
+(p_i^{a}-p_i)
++(p_i^{s}-p_i^{a})
++(p_i^{h}-p_i^{s}).
+$$
+
+Assim, o erro total pode ser decomposto em:
+
+$$
+\varepsilon_i=
+\varepsilon_i^{a}+
+\varepsilon_i^{s}+
+\varepsilon_i^{h},
+$$
+
+em que os termos representam, respectivamente, os desvios associados à adaptação, à simulação e à execução criptográfica.
+
+Pela desigualdade triangular:
+
+$$
+|\varepsilon_i|\leq
+|\varepsilon_i^{a}|+
+|\varepsilon_i^{s}|+
+|\varepsilon_i^{h}|.
+$$
+
+Essa decomposição permite identificar em qual estágio surge uma divergência numérica, embora não isole automaticamente todas as operações internas responsáveis pelo erro.
+
+### 4.2. Estabilidade de decisões financeiras
+
+Considere uma política de decisão por limiar:
+
+$$
+d_i(\tau)=\mathbb{1}[p_i\leq\tau].
+$$
+
+A decisão correspondente à previsão perturbada é:
+
+$$
+\hat{d}_i(\tau)=\mathbb{1}[\hat{p}_i\leq\tau].
+$$
+
+Define-se a taxa de discordância decisória (Decision Disagreement Rate — DDR) como:
+
+$$
+D(\tau)=\frac{1}{N}
 \sum_{i=1}^{N}
-\mathbb{1}[d_i(\tau)\neq\hat{d}_i(\tau)],
+\mathbb{1}[d_i(\tau)\neq\hat{d}_i(\tau)].
 $$
 
-em que $d_i(\tau)$ e $\hat{d}_i(\tau)$ representam as decisões obtidas a partir das previsões de referência e perturbada, respectivamente.
+A métrica representa a proporção de observações cujas decisões diferem entre a referência e a implementação avaliada, para determinado limiar.
 
-Uma perturbação pode alterar a decisão quando desloca a previsão de uma região decisória para outra. Assim, a estabilidade depende tanto da magnitude do erro numérico quanto da posição das previsões em relação ao limiar.
-
-Para previsões pertencentes ao intervalo $[0,1]$, a discordância individual ocorre em um intervalo de limiares cujo comprimento é igual a $|p_i-\hat{p}_i|$. Somando esses intervalos para todas as observações, obtém-se
+A ocorrência de discordância implica que a perturbação atravessou a fronteira decisória. Portanto:
 
 $$
-\int_0^1D(\tau)\,d\tau=\mathrm{MAE}.
+d_i(\tau)\neq\hat{d}_i(\tau)
+\Rightarrow
+|p_i-\tau|\leq|\hat{p}_i-p_i|.
 $$
 
-Essa relação permite interpretar o erro absoluto médio como uma medida integrada de discordância decisória. Entretanto, um erro absoluto médio reduzido não determina a magnitude da discordância em um limiar específico.
+A estabilidade depende tanto da magnitude do erro quanto da distância entre a previsão e o limiar.
 
-## 4. Metodologia
+### 4.3. Relação entre fidelidade numérica e discordância integrada
 
-### 4.1. Conjunto de dados
+Para uma observação individual, a discordância ocorre quando:
 
-Foram utilizadas amostras anuais do Freddie Mac Single-Family Loan-Level Dataset, que disponibiliza informações de originação e acompanhamento mensal de empréstimos imobiliários.
+$$
+\tau\in
+[\min(p_i,\hat{p}_i),\max(p_i,\hat{p}_i)).
+$$
 
-A variável-alvo corresponde à ocorrência observada de atraso igual ou superior a 90 dias nos primeiros 12 meses após a data programada do primeiro pagamento.
+O comprimento desse intervalo corresponde ao erro absoluto:
+
+$$
+\int_{\mathbb{R}}
+\mathbb{1}[d_i(\tau)\neq\hat{d}_i(\tau)]\,d\tau
+=
+|p_i-\hat{p}_i|.
+$$
+
+Somando sobre as observações:
+
+$$
+\int_{\mathbb{R}}D(\tau)\,d\tau
+=
+\frac{1}{N}\sum_{i=1}^{N}|p_i-\hat{p}_i|.
+$$
+
+Consequentemente:
+
+$$
+\boxed{
+\int_{\mathbb{R}}D(\tau)\,d\tau
+=\mathrm{MAE}
+}
+$$
+
+Quando as previsões pertencem ao intervalo $[0,1]$, a integral pode ser restringida a esse domínio.
+
+Essa identidade estabelece uma interpretação decisória para o erro absoluto médio: o MAE corresponde à discordância integrada sobre o domínio dos limiares.
+
+Entretanto, a redução da área sob a função de discordância não implica necessariamente a redução de seu valor máximo.
+
+Em modelos que concentram muitas observações em uma mesma previsão, como árvores de decisão, uma pequena perturbação pode modificar simultaneamente as decisões de um grupo numeroso. Nesse caso, a redução do erro pode diminuir o comprimento do intervalo de discordância sem reduzir sua magnitude máxima.
+
+## 5. Metodologia experimental
+
+### 5.1. Organização dos estudos
+
+A avaliação foi dividida em dois estudos com objetivos complementares.
+
+| Estudo | Dados | Modelo | Implementação | Objetivo |
+|---|---|---|---|---|
+| A | Freddie Mac | Árvore de decisão | Concrete ML / TFHE | Quantização e estabilidade decisória |
+| B | CVM | Regressão linear | Concrete ML / TFHE e CKKSML / CKKS | Comparação da fidelidade numérica |
+
+O Estudo A investiga os efeitos da adaptação numérica em uma população de teste ampla, enquanto o Estudo B constitui uma prova de viabilidade da comparação entre os dois ambientes criptográficos.
+
+Os estudos respondem a perguntas diferentes; seus resultados não formam uma comparação direta de desempenho entre modelos ou bases distintas.
+
+### 5.2. Estudo A — Crédito imobiliário
+
+Foram utilizadas amostras anuais do Freddie Mac Single-Family Loan-Level Dataset, que disponibiliza informações sobre originação e acompanhamento mensal de empréstimos imobiliários.
+
+A variável-alvo corresponde à ocorrência de atraso igual ou superior a 90 dias nos primeiros 12 meses após a data programada do primeiro pagamento.
 
 Observações com acompanhamento insuficiente ou desfecho indeterminado foram excluídas conforme os critérios de elegibilidade experimental.
 
-As variáveis preditoras utilizadas correspondem a informações disponíveis na originação dos empréstimos:
+As variáveis preditoras correspondem a informações disponíveis na originação:
 
 - Escore de crédito;
 - Razão entre dívida e renda;
@@ -125,70 +370,111 @@ As variáveis preditoras utilizadas correspondem a informações disponíveis na
 
 O conjunto de teste temporal de 2021 compreende 49.916 empréstimos elegíveis, com prevalência aproximada de 0,43% para o evento investigado.
 
+Foi utilizada uma árvore de decisão implementada em scikit-learn, com profundidade máxima igual a três e mínimo de 100 observações por folha.
 
-### 4.2. Modelo preditivo
+O modelo foi treinado em texto claro e adaptado ao Concrete ML 1.9.0.
 
-Foi utilizada uma árvore de decisão implementada com a biblioteca scikit-learn, com profundidade máxima igual a três e mínimo de 100 observações por folha.
+Inicialmente, foram avaliadas configurações de quantização entre 3 e 12 bits sobre um subconjunto de 10.000 observações. Posteriormente, as configurações de 3, 7, 8, 9, 10 e 12 bits foram avaliadas sobre o conjunto de teste completo.
 
-O modelo foi treinado em texto claro e posteriormente adaptado à biblioteca Concrete ML, versão 1.9.0.
+As configurações de 9 e 10 bits também foram submetidas à execução homomórfica real sobre cinco observações selecionadas deterministicamente.
 
-A utilização do mesmo modelo treinado como referência permite avaliar as diferenças associadas à adaptação numérica sem introduzir diferenças decorrentes do treinamento de modelos independentes.
+### 5.3. Estudo B — Demonstrações financeiras brasileiras
 
-### 4.3. Configuração experimental
+O segundo estudo utilizou Demonstrações Financeiras Padronizadas (DFP) disponibilizadas pela Comissão de Valores Mobiliários.
 
-A avaliação distingue quatro modalidades de inferência:
+Foram consideradas demonstrações consolidadas referentes aos exercícios encerrados em 31 de dezembro de 2023 e 2024, utilizando informações do Balanço Patrimonial Ativo, Balanço Patrimonial Passivo e Demonstração do Resultado do Exercício.
 
-1. Inferência convencional em ponto flutuante;
-2. Inferência quantizada em texto claro;
-3. Simulação do circuito homomórfico;
-4. Inferência homomórfica real.
+A construção do conjunto experimental considerou os registros identificados como último exercício, expressos em reais, e aplicou critérios de seleção relacionados à disponibilidade das contas, versões das demonstrações e validade dos denominadores.
 
-Inicialmente, foram avaliadas configurações de quantização entre 3 e 12 bits sobre um subconjunto de 10.000 observações.
+Após o processamento, foram obtidas 440 observações para 2023 e 436 para 2024.
 
-Posteriormente, as configurações de 3, 7, 8, 9, 10 e 12 bits foram avaliadas em texto claro quantizado sobre o conjunto de teste completo.
+As contas utilizadas na implementação experimental são apresentadas a seguir.
 
-As configurações de 9 e 10 bits também foram avaliadas mediante simulação e execução homomórfica real sobre cinco observações selecionadas de maneira determinística.
+| Variável | Demonstração | Código | Descrição |
+|---|---|---|---|
+| $TA$ | BPA | 1 | Ativo total |
+| $CA$ | BPA | 1.01 | Ativo circulante |
+| $TL^*$ | BPP | 2 | Passivo total, conforme extração experimental |
+| $CL$ | BPP | 2.01 | Passivo circulante |
+| $NI$ | DRE | 3.11 | Lucro ou prejuízo consolidado |
 
-<!--
-Complementar com a descrição do ambiente computacional,
-dos parâmetros criptográficos e dos procedimentos de
-seleção das observações utilizadas nas execuções FHE.
--->
+A função financeira implementada foi:
 
-### 4.4. Métricas de avaliação
+$$
+Z_m^*=-4.3
+-4.5\frac{NI}{TA}
++5.7\frac{TL^*}{TA}
+-0.004\frac{CA}{CL}.
+$$
 
-A avaliação experimental considera quatro dimensões:
+A notação $TL^*$ distingue a conta utilizada na implementação da definição de passivo exigível requerida pelo indicador convencional de alavancagem.
+
+A conta de passivo total da estrutura brasileira pode incluir o patrimônio líquido. Portanto, a equivalência entre essa conta e o passivo exigível não está estabelecida neste experimento.
+
+Essa limitação não impede a avaliação da fidelidade computacional de uma mesma função de referência, mas impede interpretar o resultado como reprodução contabilmente validada do score original de Zmijewski.
+
+Foi ajustada uma regressão linear utilizando as três razões financeiras como variáveis de entrada e a função calculada como variável-alvo.
+
+A escolha da regressão linear permite controlar a complexidade computacional e utilizar uma referência matemática conhecida. Como a função-alvo é afim, o treinamento não busca descobrir uma relação empírica entre indicadores e falência, mas reproduzir uma função determinística.
+
+Os dados de 2023 foram utilizados no ajuste e os dados de 2024 constituíram o conjunto temporal de teste.
+
+O mesmo conjunto de coeficientes foi adaptado aos dois ambientes criptográficos. Em razão de incompatibilidades de serialização entre as versões 1.5 e 1.9 do scikit-learn, os coeficientes e o intercepto foram reconstituídos no segundo ambiente sem novo treinamento.
+
+O Concrete ML foi configurado com quantização de 8 bits. A configuração CKKS utilizou nível de segurança declarado `128_classic`, dimensão do anel de 8192, profundidade multiplicativa igual a um e parâmetro de escala 35.
+
+A avaliação homomórfica real foi realizada sobre uma observação de 2024, mantendo a mesma referência numérica para os dois ambientes.
+
+### 5.4. Métricas
+
+A avaliação considera quatro dimensões.
 
 | Dimensão | Métricas |
 |---|---|
-| Desempenho preditivo | ROC-AUC e precisão média (AP) |
-| Fidelidade numérica | MAE e preservação da ordenação |
+| Desempenho preditivo | ROC-AUC e precisão média |
+| Fidelidade numérica | MAE, RMSE, erro absoluto e preservação da ordenação |
 | Estabilidade decisória | DDR e DDR máxima |
-| Custo computacional | Tempo de compilação, tempo total de execução homomórfica e tamanho reportado das chaves de bootstrapping |
+| Desempenho computacional | Compilação, execução e tamanho reportado das chaves |
 
-A estabilidade decisória também é avaliada mediante uma versão ponderada da DDR:
+O erro absoluto médio é definido por:
+
+$$
+\mathrm{MAE}=
+\frac{1}{N}\sum_{i=1}^{N}|p_i-\hat{p}_i|.
+$$
+
+A raiz do erro quadrático médio é dada por:
+
+$$
+\mathrm{RMSE}=
+\sqrt{
+\frac{1}{N}\sum_{i=1}^{N}(p_i-\hat{p}_i)^2
+}.
+$$
+
+No Estudo A, a estabilidade também é avaliada por uma versão ponderada da DDR:
 
 $$
 D_w(\tau)=
 \frac{
-\sum_{i=1}^{N}
-w_i\mathbb{1}[d_i(\tau)\neq\hat{d}_i(\tau)]
+\sum_{i=1}^{N}w_i
+\mathbb{1}[d_i(\tau)\neq\hat{d}_i(\tau)]
 }{
 \sum_{i=1}^{N}w_i
 },
 $$
 
-em que $w_i$ corresponde ao saldo principal original do empréstimo associado à observação $i$.
+em que $w_i$ corresponde ao saldo principal original do empréstimo.
 
-Essa métrica permite avaliar a proporção do valor original dos empréstimos associada às decisões discordantes, sem representar diretamente perdas financeiras.
+Essa métrica representa a proporção do valor original dos empréstimos associada às decisões discordantes, não uma estimativa direta de perdas financeiras.
 
-## 5. Resultados e discussão
+## 6. Resultados
 
-### 5.1. Desempenho preditivo e fidelidade numérica
+### 6.1. Influência da quantização no desempenho preditivo
 
-A Tabela 1 apresenta os resultados da inferência quantizada em texto claro sobre o conjunto de teste completo.
+A Tabela 1 apresenta os resultados da inferência quantizada em texto claro sobre o conjunto de teste completo do Estudo A.
 
-**Tabela 1. Desempenho preditivo e fidelidade numérica (N = 49.916).**
+**Tabela 1 — Desempenho preditivo e fidelidade numérica (N = 49.916).**
 
 | Bits | ROC-AUC | AP | MAE |
 |---:|---:|---:|---:|
@@ -200,19 +486,33 @@ A Tabela 1 apresenta os resultados da inferência quantizada em texto claro sobr
 | 10 | 0,6759 | 0,01157 | 0,000070 |
 | 12 | 0,6759 | 0,01157 | 0,000048 |
 
-Na configuração de 3 bits, todas as previsões assumiram valor igual a zero, eliminando a capacidade discriminatória do modelo avaliado.
+<div align="center"><small>Figura 1 — ROC-AUC da árvore quantizada e referência em função da precisão de quantização.</small></div>
 
-Com o aumento da precisão de quantização, observou-se recuperação das métricas preditivas e redução das diferenças numéricas em relação ao modelo de referência.
+![Figura 1 — ROC-AUC por precisão de quantização.](assets/fig01_auc.png)
 
-As configurações de 9, 10 e 12 bits preservaram a ordenação das previsões de referência e os valores observados de ROC-AUC e precisão média.
+<div align="center"><small>Figura 2 — Precisão média (AP) da árvore quantizada e referência em função da precisão de quantização.</small></div>
 
-Entretanto, mesmo entre configurações com desempenho preditivo equivalente, foram observadas diferenças na fidelidade numérica. Entre 9 e 12 bits, o erro absoluto médio apresentou redução de aproximadamente 93,5%.
+![Figura 2 — Precisão média por precisão de quantização.](assets/fig02_ap.png)
 
-### 5.2. Estabilidade decisória
+<div align="center"><small>Figura 3 — Erro absoluto médio em escala logarítmica por precisão de quantização.</small></div>
 
-A Tabela 2 apresenta a discordância decisória máxima observada sobre o domínio dos limiares para cada configuração avaliada.
+![Figura 3 — MAE por precisão de quantização.](assets/fig03_mae.png)
 
-**Tabela 2. Discordância decisória máxima no conjunto de teste completo.**
+Na configuração de 3 bits, todas as previsões assumiram valor igual a zero, eliminando a capacidade discriminatória do modelo.
+
+O aumento da precisão de quantização permitiu recuperar as métricas preditivas e reduzir as diferenças numéricas em relação à referência.
+
+As configurações de 9, 10 e 12 bits preservaram a ordenação das previsões e os valores observados de ROC-AUC e precisão média.
+
+Apesar dessa equivalência discriminatória, o erro absoluto médio apresentou redução de aproximadamente 93,5% entre as configurações de 9 e 12 bits.
+
+Esse resultado evidencia que métricas baseadas na ordenação não são suficientes para caracterizar a fidelidade dos valores individuais.
+
+### 6.2. Estabilidade decisória
+
+A Tabela 2 apresenta os valores máximos de discordância decisória observados sobre o domínio dos limiares.
+
+**Tabela 2 — Discordância decisória máxima.**
 
 | Bits | DDR máxima | DDR ponderada máxima |
 |---:|---:|---:|
@@ -223,83 +523,200 @@ A Tabela 2 apresenta a discordância decisória máxima observada sobre o domín
 | 10 | 72,58% | 74,77% |
 | 12 | 72,58% | 74,77% |
 
+<div align="center"><small>Figura 4 — Taxas máximas de discordância decisória não ponderada e ponderada por precisão de quantização.</small></div>
+
+![Figura 4 — DDR máxima por precisão de quantização.](assets/fig04_ddr.png)
+
 Apesar da redução do erro absoluto médio, a discordância decisória máxima permaneceu em 72,58% nas configurações de 9, 10 e 12 bits.
 
 A análise da estrutura da árvore identificou uma folha contendo 36.228 observações, correspondentes a aproximadamente 72,58% do conjunto de teste.
 
-A previsão de referência associada a essa folha foi de aproximadamente 0,00100668. Na configuração de 10 bits, a previsão correspondente foi de aproximadamente 0,00097653.
+A previsão de referência associada a essa folha foi de aproximadamente 0,00100668, enquanto a configuração de 10 bits produziu uma previsão de aproximadamente 0,00097653.
 
-Embora a diferença entre esses valores seja pequena, todas as observações desse grupo apresentam decisões distintas quando o limiar de aprovação se encontra entre as duas previsões.
+Assim, para limiares situados no intervalo:
 
-Esse comportamento está associado à concentração das previsões produzidas pela árvore avaliada. A redução da magnitude da perturbação diminui a extensão do intervalo de limiares em que ocorre discordância, mas não necessariamente a quantidade de observações afetadas dentro desse intervalo.
+$$
+[0.00097653,\ 0.00100668),
+$$
 
-Os resultados ilustram que a preservação da ordenação das previsões e a redução do erro absoluto médio não garantem a preservação das decisões para todos os limiares.
+as decisões correspondentes às observações dessa folha diferem entre a referência e o modelo quantizado.
 
-### 5.3. Discordância ponderada pelo valor dos empréstimos
+A extensão desse intervalo é de aproximadamente:
 
-A utilização do saldo principal original como peso permitiu avaliar a distribuição dos valores dos empréstimos entre as observações com decisões discordantes.
+$$
+3.015\times10^{-5}.
+$$
 
-Nas configurações de 8, 9, 10 e 12 bits, a discordância ponderada máxima atingiu aproximadamente 74,77%, enquanto a discordância não ponderada máxima foi de 72,58%.
+Embora a perturbação seja pequena, sua ocorrência em uma previsão compartilhada por milhares de observações produz uma elevada concentração de discordâncias.
 
-A diferença indica que, nos respectivos intervalos de maior discordância, a proporção do valor original dos empréstimos associada às decisões alteradas foi superior à proporção de observações afetadas.
+<div align="center"><small>Figura 5 — Contribuição de uma única folha da árvore para a DDR no intervalo de limiar indicado. Não representa a curva empírica completa de DDR.</small></div>
 
-Esses resultados não representam perdas financeiras nem alterações observadas em decisões reais de concessão. A avaliação de consequências econômicas depende da definição de políticas operacionais e de funções financeiras adequadas.
+![Figura 5 — Contribuição de uma folha para a DDR.](assets/fig05_leaf.png)
 
-### 5.4. Execução homomórfica
+Esse comportamento é consistente com a relação matemática entre MAE e discordância integrada apresentada na Seção 4.3.
 
-Foram realizadas execuções homomórficas reais sobre cinco observações nas configurações de 9 e 10 bits.
+### 6.3. Execução homomórfica com TFHE
 
-**Tabela 3. Resultados das execuções homomórficas.**
+As configurações de 9 e 10 bits foram avaliadas mediante execução homomórfica real sobre cinco observações.
 
-| Bits | Compilação (s) | FHE total (s) | MAE frente à referência | MAE frente ao quantizado |
+**Tabela 3 — Execução homomórfica do modelo de crédito imobiliário.**
+
+| Bits | Compilação (s) | Execução total (s) | MAE frente à referência | MAE frente ao quantizado |
 |---:|---:|---:|---:|---:|
 | 9 | 3,32 | 13,82 | 0,000631 | 0 |
 | 10 | 2,33 | 16,56 | 0,000078 | 0 |
 
 Para as observações avaliadas, as previsões obtidas por simulação e execução homomórfica coincidiram com as previsões quantizadas em texto claro.
 
-Portanto, nessas execuções, as diferenças em relação ao modelo de referência já estavam presentes nas previsões do modelo quantizado. Não foram observadas diferenças adicionais associadas à execução homomórfica.
+Portanto, as divergências em relação ao modelo original já estavam presentes na adaptação numérica.
 
-Entre as configurações de 9 e 10 bits, observou-se redução do erro absoluto médio e aumento de aproximadamente 19,8% no tempo total da chamada de inferência homomórfica.
+Entre as configurações de 9 e 10 bits, o tempo total da chamada de inferência aumentou aproximadamente 19,8%, enquanto o tamanho reportado das chaves de bootstrapping passou de aproximadamente 1,00 GB para 1,90 GB.
 
-O tamanho reportado das chaves de bootstrapping aumentou de aproximadamente 1,00 GB para 1,90 GB.
+Esses resultados ilustram um possível compromisso entre fidelidade numérica e custo computacional, sem estabelecer uma relação geral de desempenho entre configurações de quantização.
 
-Essas medições caracterizam as configurações e execuções realizadas. A determinação de uma relação geral entre precisão numérica e custo computacional requer experimentos adicionais.
+### 6.4. Comparação exploratória entre TFHE e CKKS
 
-## 6. Limitações
+A Tabela 4 apresenta os resultados da execução pareada sobre uma observação financeira brasileira de 2024.
 
-A avaliação experimental considera uma única árvore de decisão, uma população de teste temporal e uma implementação de inferência homomórfica.
+**Tabela 4 — Inferência homomórfica da função financeira brasileira.**
 
-A baixa prevalência do evento investigado limita a interpretação das métricas preditivas. Adicionalmente, o número reduzido de execuções homomórficas reais não permite caracterizar a variabilidade dos custos computacionais ou generalizar a equivalência observada entre as modalidades de inferência.
+| Estágio | TFHE / Concrete ML | CKKS / CKKSML |
+|---|---:|---:|
+| Referência | 1,035966521 | 1,035966521 |
+| Adaptado em claro | 1,402741732 | 1,035966521 |
+| Simulação | 1,402741732 | 1,035966521 |
+| FHE decriptado | 1,402741732 | 1,035961615 |
+| Erro absoluto de adaptação | 0,366775211 | 0 |
+| Erro absoluto de simulação | 0 | 0 |
+| Erro absoluto de execução | 0 | 0,000004905 |
+| Erro absoluto total | 0,366775211 | 0,000004905 |
 
-As diferenças numéricas observadas representam o efeito conjunto da adaptação do modelo ao Concrete ML. Não foram isoladas as contribuições individuais da quantização das entradas, dos parâmetros e das saídas.
+<div align="center"><small>Figura 6 — Erro absoluto total em uma única observação cifrada da CVM, em escala logarítmica. Não é benchmark entre os esquemas.</small></div>
 
-Os tempos de execução homomórfica foram obtidos por meio da interface de alto nível da biblioteca, sem isolamento sistemático dos custos de geração de chaves, cifragem, avaliação homomórfica e decifragem.
+![Figura 6 — Erro absoluto total na observação brasileira cifrada.](assets/fig06_cvm_error.png)
 
-A análise decisória considera políticas por limiar, sem estabelecer limiares operacionais de concessão de crédito. Os valores máximos de discordância correspondem a intervalos específicos de limiares e não representam taxas de alteração de decisões em uma operação financeira real.
+No ambiente Concrete ML, o desvio em relação à referência foi introduzido antes da execução homomórfica. A simulação e a avaliação criptográfica preservaram o resultado do modelo adaptado na precisão reportada.
 
-Por fim, o conjunto de dados representa empréstimos historicamente originados. A avaliação não permite estabelecer efeitos causais sobre novas concessões, e o saldo principal original não corresponde necessariamente à exposição no momento da inadimplência ou à perda financeira realizada.
+No ambiente CKKSML, a adaptação e a simulação preservaram a referência na precisão apresentada, enquanto a execução homomórfica introduziu um desvio residual de aproximadamente $4,905\times10^{-6}$.
 
-## 7. Conclusão e trabalhos futuros
+O resultado reforça a necessidade de separar a correção da avaliação criptográfica da fidelidade em relação à função original.
 
-Este trabalho investigou a relação entre perturbações numéricas e estabilidade de decisões por limiar no contexto da inferência homomórfica de risco de crédito.
+Uma execução homomórfica pode preservar integralmente a função adaptada sem preservar a referência em ponto flutuante. Reciprocamente, uma implementação aproximada pode introduzir erros durante a avaliação criptográfica e, ainda assim, apresentar elevada fidelidade em relação à referência.
 
-Na árvore de decisão avaliada, configurações de quantização que preservaram a ordenação das previsões e as métricas preditivas apresentaram diferenças numéricas capazes de alterar decisões em intervalos específicos de limiares.
+### 6.5. Desempenho computacional da comparação brasileira
 
-As execuções homomórficas realizadas apresentaram resultados equivalentes aos da inferência quantizada em texto claro para as observações avaliadas.
+**Tabela 5 — Tempos observados na execução pareada.**
 
-Os resultados indicam, para o modelo investigado, a importância de avaliar a estabilidade das decisões em conjunto com a fidelidade numérica, o desempenho preditivo e os custos computacionais.
+| Métrica | TFHE / Concrete ML | CKKS / CKKSML |
+|---|---:|---:|
+| Compilação | 1,003 s | 5,665 s |
+| Execução total | 0,035 s | 0,056 s |
 
-Como trabalhos futuros, pretende-se ampliar a avaliação para outros modelos preditivos, implementações baseadas em CKKS e políticas de decisão de crédito, investigando os compromissos entre estabilidade decisória, impacto econômico e eficiência computacional.
+O ambiente CKKSML também reportou os seguintes tempos internos:
+
+| Operação | Tempo |
+|---|---:|
+| Cifragem | 0,0098 s |
+| Avaliação homomórfica | 0,0273 s |
+| Decifragem | 0,0174 s |
+
+Os tempos de execução foram obtidos por meio das interfaces de alto nível das bibliotecas.
+
+Embora Concrete ML tenha apresentado menores tempos na configuração observada, as fronteiras de medição, a ausência de repetições e a ausência de equivalência demonstrada entre as configurações criptográficas impedem interpretar esses valores como um benchmark conclusivo entre TFHE e CKKS.
+
+## 7. Discussão
+
+### 7.1. Fidelidade criptográfica e fidelidade funcional
+
+Os dois estudos apresentam um comportamento complementar.
+
+No Estudo A, a execução homomórfica preservou as previsões quantizadas para as observações avaliadas, mas a adaptação numérica alterou previsões e decisões em relação ao modelo original.
+
+No Estudo B, a implementação TFHE apresentou novamente um desvio associado à adaptação, enquanto a implementação CKKS apresentou um erro residual durante a execução homomórfica.
+
+Esses resultados reforçam a necessidade de distinguir dois conceitos:
+
+- Fidelidade criptográfica: correspondência entre a execução homomórfica e a função efetivamente representada pelo circuito.
+- Fidelidade funcional: correspondência entre a saída homomórfica e a função originalmente utilizada como referência.
+
+Uma avaliação que considere apenas a primeira dimensão pode deixar de identificar diferenças introduzidas durante a preparação do modelo.
+
+### 7.2. Implicações para decisões financeiras
+
+Os resultados do Estudo A demonstram que a preservação das métricas discriminatórias não assegura a preservação das decisões para todos os limiares.
+
+A concentração das previsões em folhas de uma árvore permite que pequenas perturbações afetem simultaneamente um grande número de observações.
+
+No Estudo B, considerando exclusivamente uma regra ilustrativa com limiar igual a zero, os resultados de referência, TFHE e CKKS permaneceram na mesma região decisória.
+
+Essa observação não constitui uma validação financeira do limiar nem uma estimativa da estabilidade em uma população. Entretanto, ilustra que a magnitude do erro numérico, isoladamente, não determina a ocorrência de uma alteração decisória.
+
+Uma avaliação orientada à aplicação deve considerar a distribuição das previsões, a proximidade dos limiares e a concentração das observações em regiões potencialmente afetadas.
+
+### 7.3. Compromissos entre precisão e eficiência
+
+A escolha dos parâmetros utilizados na inferência homomórfica envolve compromissos entre representação numérica, complexidade dos circuitos e custo computacional.
+
+No modelo de crédito imobiliário, o aumento da precisão de quantização reduziu o erro numérico, mas também esteve associado ao aumento do tamanho reportado das chaves e do tempo de execução nas configurações avaliadas.
+
+Na comparação brasileira, as implementações apresentaram diferentes magnitudes de erro e tempos computacionais.
+
+Essas observações motivam a investigação de critérios de configuração que não considerem exclusivamente a minimização do erro médio, mas também a estabilidade das decisões e as restrições computacionais da aplicação.
+
+A determinação de configurações ótimas permanece como trabalho futuro.
+
+## 8. Limitações e ameaças à validade
+
+A avaliação apresenta limitações relacionadas à validade financeira, experimental e computacional.
+
+Quanto à validade financeira, o conjunto Freddie Mac representa empréstimos historicamente originados. Dessa forma, os resultados não permitem estabelecer efeitos causais sobre novas concessões nem validar políticas reais de aprovação.
+
+O saldo principal original utilizado na DDR ponderada não corresponde necessariamente à exposição no momento da inadimplência ou à perda financeira realizada.
+
+No estudo brasileiro, a função financeira implementada possui uma equivalência contábil ainda não validada para a variável de passivo exigível. Os resultados devem, portanto, ser interpretados como avaliação de fidelidade computacional de uma função afim, e não como validação do modelo original de Zmijewski.
+
+Quanto à validade experimental, o Estudo A considera uma única árvore de decisão, e as execuções homomórficas reais foram realizadas sobre subconjuntos reduzidos.
+
+O Estudo B considera uma única observação cifrada, sem repetições, intervalos de confiança ou avaliação de variabilidade. Não é possível generalizar as magnitudes de erro observadas para outras populações, modelos ou configurações.
+
+A origem específica do erro de adaptação observado no Concrete ML não foi isolada. A análise dos efeitos individuais da quantização das entradas, dos coeficientes e das saídas permanece pendente.
+
+Quanto à validade computacional, as configurações TFHE e CKKS não tiveram sua equivalência de segurança demonstrada. Os tempos reportados também não isolam sistematicamente os custos de geração de chaves e demais operações internas.
+
+Por fim, a utilização de demonstrações financeiras públicas permite realizar experimentos reproduzíveis sem expor informações privadas, mas não constitui uma avaliação de segurança operacional de um sistema financeiro implantado.
+
+## 9. Conclusão
+
+Este trabalho examinou a relação entre adaptações numéricas, fidelidade das previsões e estabilidade de decisões financeiras na inferência homomórfica.
+
+A análise experimental de uma árvore de decisão aplicada a empréstimos imobiliários demonstrou que configurações de quantização capazes de preservar a ordenação das previsões e as métricas discriminatórias podem apresentar discordâncias decisórias expressivas em intervalos específicos de limiares.
+
+A formulação matemática apresentada permitiu relacionar o erro absoluto médio à discordância integrada, esclarecendo por que a redução da magnitude das perturbações não implica necessariamente a redução da discordância máxima.
+
+A avaliação complementar sobre demonstrações financeiras brasileiras demonstrou a viabilidade técnica da execução pareada de uma função financeira afim utilizando implementações baseadas em TFHE e CKKS. A decomposição dos resultados permitiu distinguir os desvios introduzidos pela adaptação numérica daqueles associados à avaliação criptográfica.
+
+Em aplicações financeiras de criptografia homomórfica, correção criptográfica e desempenho computacional não bastam. Também importa preservar as propriedades funcionais do modelo e das decisões produzidas a partir de suas saídas.
+
+Os próximos passos são ampliar a comparação entre TFHE e CKKS para outras arquiteturas de aprendizado de máquina, validar as equivalências contábeis dos indicadores financeiros brasileiros e investigar seleção de precisão orientada à estabilidade decisória.
 
 ## Referências
 
-Allavarpu et al. (2025). Neural Network-Driven Privacy-Preserving Credit Risk Analysis: A Homomorphic Encryption Approach. Contemporary Mathematics. Disponível em: https://doi.org/10.37256/cm.6120255949.
+ALTMAN, E. I. Financial Ratios, Discriminant Analysis and the Prediction of Corporate Bankruptcy. *The Journal of Finance*, v. 23, n. 4, p. 589–609, 1968. DOI: 10.1111/j.1540-6261.1968.tb00843.x.
 
-Cong, K., Kang, J., Nicolas, G. e Park, J. Faster Private Decision Tree Evaluation for Batched Input from Homomorphic Encryption. [Dados bibliográficos a confirmar.]
+BEAVER, W. H. Financial Ratios as Predictors of Failure. *Journal of Accounting Research*, v. 4, p. 71–111, 1966. DOI: 10.2307/2490171.
 
-Frery, J. et al. (2023). Privacy-Preserving Tree-Based Inference with TFHE. arXiv:2303.01254. Disponível em: https://arxiv.org/abs/2303.01254.
+CHEON, J. H.; KIM, A.; KIM, M.; SONG, Y. Homomorphic Encryption for Arithmetic of Approximate Numbers. *Advances in Cryptology — ASIACRYPT 2017*, p. 409–437, 2017. DOI: 10.1007/978-3-319-70694-8_15.
 
-Freddie Mac. Single-Family Loan-Level Dataset. Disponível em: https://www.freddiemac.com/research/datasets/sf-loanlevel-dataset.
+CHILLOTTI, I.; GAMA, N.; GEORGIEVA, M.; IZABACHÈNE, M. TFHE: Fast Fully Homomorphic Encryption over the Torus. *Journal of Cryptology*, v. 33, p. 34–91, 2020. DOI: 10.1007/s00145-019-09319-x.
 
-Yılmaz et al. (2026). Homomorphic Encryption in Finance: Training and Inference on Encrypted Data with Concrete ML. Disponível em: https://doi.org/10.35414/akufemubid.1686923.
+COMISSÃO DE VALORES MOBILIÁRIOS. Demonstrações Financeiras Padronizadas de Companhias Abertas. Disponível em: https://dados.cvm.gov.br/dataset/cia_aberta-doc-dfp.
+
+FREDDIE MAC. Single-Family Loan-Level Dataset. Disponível em: https://www.freddiemac.com/research/datasets/sf-loanlevel-dataset.
+
+FRERY, J. et al. Privacy-Preserving Tree-Based Inference with TFHE. 2023. arXiv:2303.01254. Disponível em: https://arxiv.org/abs/2303.01254.
+
+GENTRY, C. Fully Homomorphic Encryption Using Ideal Lattices. *Proceedings of the 41st Annual ACM Symposium on Theory of Computing*, p. 169–178, 2009. DOI: 10.1145/1536414.1536440.
+
+YILMAZ, et al. Homomorphic Encryption in Finance: Training and Inference on Encrypted Data with Concrete ML. 2026. DOI: 10.35414/akufemubid.1686923.
+
+ZMIJEWSKI, M. E. Methodological Issues Related to the Estimation of Financial Distress Prediction Models. *Journal of Accounting Research*, v. 22, p. 59–82, 1984. DOI: 10.2307/2490859.
