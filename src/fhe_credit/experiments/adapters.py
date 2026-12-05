@@ -135,11 +135,199 @@ class FreddieMacDecisionTreeAdapter:
         return run_n01(config, output_directory)
 
 
+@dataclass(frozen=True)
+class CkksLinearRegressionAdapter:
+    """Run a bounded real-CKKS validation without importing CKKSML at module load."""
+
+    identifier: str = "ckks-linear-regression-v1"
+    supports_computational_resume: bool = False
+
+    def run(self, config: dict[str, Any], output_directory: Path) -> list[str]:
+        import time
+
+        import numpy as np
+        from sklearn.datasets import load_diabetes
+        from sklearn.linear_model import LinearRegression as SklearnLinearRegression
+        from sklearn.model_selection import train_test_split
+
+        from ckksml import __version__ as ckksml_version
+        from ckksml.sklearn import LinearRegression
+
+        from ..ckks_validation import error_summary, regression_quality
+
+        parameters = config["parameters"]
+        batch_sizes = parameters.get("inference_sample_sizes")
+        if batch_sizes not in ([1], [1, 2, 4, 8, 16]):
+            raise ValueError("CK01 accepts only the bounded batch schedule [1] or [1, 2, 4, 8, 16]")
+        seed = parameters["seed"]
+        X, y = load_diabetes(return_X_y=True)
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=parameters["test_size"], random_state=seed
+        )
+
+        started = time.perf_counter()
+        reference_model = SklearnLinearRegression().fit(X_train, y_train)
+        training_seconds = time.perf_counter() - started
+        adapted_model = LinearRegression.from_sklearn_model(reference_model)
+
+        started = time.perf_counter()
+        circuit = adapted_model.compile(X_train)
+        compilation_seconds = time.perf_counter() - started
+        started = time.perf_counter()
+        adapted_model.keygen()
+        key_generation_seconds = time.perf_counter() - started
+
+        from ..ckks_validation import relative_error
+        batch_results = []
+        for size in batch_sizes:
+            sample = X_test[:size]
+            reference_output = reference_model.predict(sample)
+            adapted_output = adapted_model.predict(sample, fhe="disable")
+            simulated_output = adapted_model.predict(sample, fhe="simulate")
+            simulation_timing = dict(adapted_model.last_run_)
+            started = time.perf_counter()
+            fhe_output = adapted_model.predict(sample, fhe="execute")
+            execute_total_seconds = time.perf_counter() - started
+            execute_timing = dict(adapted_model.last_run_)
+            batch_results.append({
+                "n_samples": size, "reference_prediction": reference_output.tolist(),
+                "fhe_decrypted_prediction": fhe_output.tolist(),
+                "fidelity": {"reference_vs_adapted_disable": error_summary(adapted_output, reference_output),
+                             "adapted_disable_vs_simulate": error_summary(simulated_output, adapted_output),
+                             "simulate_vs_fhe_execute": error_summary(fhe_output, simulated_output),
+                             "reference_vs_fhe_execute": error_summary(fhe_output, reference_output),
+                             "relative_reference_vs_fhe_execute": relative_error(fhe_output, reference_output)},
+                "timing": {"execute_total": execute_total_seconds, **execute_timing},
+                "simulation": simulation_timing,
+            })
+        final = batch_results[-1]
+
+        full_reference = reference_model.predict(X_test)
+        metrics = {
+            "scope": "technical CKKSML/OpenFHE regression validation; not financial-risk evidence",
+            "dataset": "sklearn.datasets.load_diabetes",
+            "n_train": int(len(X_train)),
+            "n_test": int(len(X_test)),
+            "n_fhe_samples": int(batch_sizes[-1]),
+            "predictive_quality_reference_test": regression_quality(y_test, full_reference),
+            "execution_evidence": {
+                "requested_mode": "execute",
+                "reported_mode": final["timing"].get("mode"),
+                "backend": "OpenFHEBackend (CKKSML implementation)",
+                "input_ciphertexts_per_group": final["timing"].get("input_ciphertexts_per_group"),
+                "output_ciphertexts_per_group": final["timing"].get("output_ciphertexts_per_group"),
+                "groups": final["timing"].get("n_groups"),
+                "backend_operation_counts": final["timing"].get("op_counts"),
+                "context_and_keys_reused_across_batches": True,
+            },
+        }
+        fidelity = {"output_semantics": "regression prediction", "batches": batch_results,
+                    "error_definition": "observed minus reference; all summaries use absolute values except RMSE"}
+        timings = {
+            "training": training_seconds,
+            "compilation": compilation_seconds,
+            "key_generation": key_generation_seconds,
+            "batches": [{"n_samples": item["n_samples"], "timing": item["timing"]} for item in batch_results],
+            "measurement_boundary": "in-process perf_counter; execute timing includes encryption, OpenFHE evaluation and decryption",
+            "peak_ram": "not isolated by CKKSML API in this run",
+        }
+        ckks_configuration = {
+            "ckksml_version": ckksml_version,
+            "circuit": circuit.describe(),
+            "key_sizes_bytes": circuit.key_sizes(),
+            "parameter_origin": "CKKSML defaults selected by compile; no security reduction",
+            "security_note": "security_level is reported by circuit.describe; this experiment does not alter it",
+        }
+        write_json_atomic(output_directory / "metrics.json", metrics)
+        write_json_atomic(output_directory / "fidelity.json", fidelity)
+        write_json_atomic(output_directory / "timings.json", timings)
+        write_json_atomic(output_directory / "ckks_configuration.json", ckks_configuration)
+        return ["metrics.json", "fidelity.json", "timings.json", "ckks_configuration.json"]
+
+
+@dataclass(frozen=True)
+class CkksModelAdapter:
+    """Bounded, registered CKKS executions for the next supported models."""
+
+    identifier: str = "ckks-model-validation-v1"
+    supports_computational_resume: bool = False
+
+    def run(self, config: dict[str, Any], output_directory: Path) -> list[str]:
+        import time
+        import pandas as pd
+        from sklearn.datasets import load_diabetes
+        from sklearn.ensemble import RandomForestRegressor as SkRandomForestRegressor
+        from sklearn.linear_model import LogisticRegression as SkLogisticRegression
+        from sklearn.metrics import accuracy_score
+        from sklearn.model_selection import train_test_split
+        from sklearn.preprocessing import StandardScaler
+        from sklearn.tree import DecisionTreeClassifier as SkDecisionTreeClassifier
+        from ckksml.sklearn import DecisionTreeClassifier, LogisticRegression, RandomForestRegressor
+        from ..ckks_validation import classification_quality, error_summary, regression_quality, relative_error
+
+        p = config["parameters"]; kind = p["model_kind"]; seed = p["seed"]
+        if p.get("batch_sizes") not in ([1], [1, 2]):
+            raise ValueError("costly CKKS models accept only [1] or [1, 2] in this validation phase")
+        if kind in {"tree", "logistic"}:
+            X = pd.read_csv("data/raw/features.csv").select_dtypes(include="number").drop(columns=["ID"], errors="ignore").to_numpy(float)
+            y = pd.read_csv("data/raw/target.csv").iloc[:, 0].astype(int).to_numpy()
+            X_train, X_hold, y_train, y_hold = train_test_split(X, y, test_size=.4, stratify=y, random_state=seed)
+            _, X_test, _, y_test = train_test_split(X_hold, y_hold, test_size=.5, stratify=y_hold, random_state=seed)
+            if kind == "tree":
+                reference = SkDecisionTreeClassifier(max_depth=3, min_samples_leaf=100, random_state=seed).fit(X_train, y_train)
+                adapted = DecisionTreeClassifier.from_sklearn_model(reference, n_bits=p.get("n_bits", 6))
+                X_calib, X_eval = X_train, X_test
+            else:
+                scaler = StandardScaler().fit(X_train); X_calib, X_eval = scaler.transform(X_train), scaler.transform(X_test)
+                reference = SkLogisticRegression(max_iter=1000, random_state=seed).fit(X_calib, y_train)
+                adapted = LogisticRegression.from_sklearn_model(reference, fhe_output="proba")
+            reference_proba = reference.predict_proba(X_eval); reference_label = reference.predict(X_eval)
+            predictive = classification_quality(y_test, reference_proba, reference_label)
+        elif kind in {"rf", "xgb"}:
+            X, y = load_diabetes(return_X_y=True)
+            X_train, X_eval, y_train, y_test = train_test_split(X, y, test_size=.2, random_state=seed)
+            X_calib = X_train
+            if kind == "rf":
+                reference = SkRandomForestRegressor(n_estimators=2, max_depth=2, random_state=seed, n_jobs=1).fit(X_train, y_train)
+                adapted = RandomForestRegressor.from_sklearn_model(reference, n_bits=p.get("n_bits", 6))
+            else:
+                from xgboost import XGBRegressor
+                from ckksml.xgboost import XGBRegressor as CkksXGBRegressor
+                reference = XGBRegressor(n_estimators=2, max_depth=2, learning_rate=.1, objective="reg:squarederror", n_jobs=1, random_state=seed).fit(X_train, y_train)
+                adapted = CkksXGBRegressor.from_sklearn_model(reference, n_bits=p.get("n_bits", 6))
+            predictive = regression_quality(y_test, reference.predict(X_eval))
+        else:
+            raise ValueError("unknown CKKS model kind")
+        t0=time.perf_counter(); circuit=adapted.compile(X_calib); compilation=time.perf_counter()-t0
+        t0=time.perf_counter(); adapted.keygen(); keygen=time.perf_counter()-t0
+        batches=[]
+        for size in p["batch_sizes"]:
+            sample=X_eval[:size]
+            if kind in {"tree", "logistic"}:
+                ref=reference.predict_proba(sample); disabled=adapted.predict_proba(sample, fhe="disable")
+                sim=adapted.predict_proba(sample, fhe="simulate"); sim_labels=adapted.classes_[sim.argmax(axis=1)]
+                t0=time.perf_counter(); fhe=adapted.predict_proba(sample, fhe="execute"); elapsed=time.perf_counter()-t0
+                fhe_labels=adapted.classes_[fhe.argmax(axis=1)]; execute=dict(adapted.last_run_)
+                extra={"class_agreement_reference_vs_fhe":float(accuracy_score(reference.predict(sample), fhe_labels)), "simulation_classes":sim_labels.tolist(), "fhe_classes":fhe_labels.tolist()}
+            else:
+                ref=reference.predict(sample); disabled=adapted.predict(sample, fhe="disable"); sim=adapted.predict(sample, fhe="simulate")
+                t0=time.perf_counter(); fhe=adapted.predict(sample, fhe="execute"); elapsed=time.perf_counter()-t0; execute=dict(adapted.last_run_); extra={"relative_reference_vs_fhe":relative_error(fhe,ref)}
+            batches.append({"n_samples":size,"reference":ref.tolist(),"fhe_decrypted":fhe.tolist(),"reference_vs_disable":error_summary(disabled,ref),"disable_vs_simulate":error_summary(sim,disabled),"simulate_vs_fhe":error_summary(fhe,sim),"reference_vs_fhe":error_summary(fhe,ref),"execute_total":elapsed,"execute":execute,**extra})
+        last=batches[-1]
+        write_json_atomic(output_directory / "metrics.json", {"scope":"bounded technical CKKS validation; not financial-risk evidence","model_kind":kind,"n_train":len(X_train),"n_test":len(X_eval),"predictive_quality_reference_test":predictive,"execution_evidence":{"mode":last["execute"].get("mode"),"backend":"OpenFHEBackend","input_ciphertexts":last["execute"].get("input_ciphertexts_per_group"),"output_ciphertexts":last["execute"].get("output_ciphertexts_per_group")}})
+        write_json_atomic(output_directory / "fidelity.json", {"batches":batches,"output_semantics":"probabilities for classifiers; predictions for regressors"})
+        write_json_atomic(output_directory / "timings.json", {"compilation":compilation,"key_generation":keygen,"batches":[{"n_samples":b["n_samples"],"execute_total":b["execute_total"],"encrypt":b["execute"].get("encrypt"),"server":b["execute"].get("server"),"decrypt":b["execute"].get("decrypt")} for b in batches]})
+        write_json_atomic(output_directory / "ckks_configuration.json", {"circuit":circuit.describe(),"key_sizes_bytes":circuit.key_sizes(),"security_note":"defaults retained; no reduction of security level"})
+        return ["metrics.json","fidelity.json","timings.json","ckks_configuration.json"]
+
+
 ADAPTERS: dict[str, Adapter] = {
     SyntheticDecisionStabilityAdapter.identifier: SyntheticDecisionStabilityAdapter(),
     HistoricalUciPlaintextBaselineAdapter.identifier: HistoricalUciPlaintextBaselineAdapter(),
     LegacyReportImportAdapter.identifier: LegacyReportImportAdapter(),
     FreddieMacDecisionTreeAdapter.identifier: FreddieMacDecisionTreeAdapter(),
+    CkksLinearRegressionAdapter.identifier: CkksLinearRegressionAdapter(),
+    CkksModelAdapter.identifier: CkksModelAdapter(),
 }
 
 

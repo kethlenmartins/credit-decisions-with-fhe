@@ -1,0 +1,19 @@
+# Snapshot of .venv-ckks after completed CK01 on Linux x86-64 / Python 3.12.3.
+# CKKSML was installed from the local, restricted wheel whose SHA-256 is recorded
+# in docs/ckksml.md; do not substitute this line for access authorization.
+ckksml @ file:///local/restricted/ckksml-0.1.0-py3-none-any.whl#sha256=6e2388aa1a36241a874c67f11b5eb48d1ab6537a10c0d0c3dcd9b9dc511dce50
+cloudpickle==3.1.3
+joblib==1.6.0
+narwhals==2.30.0
+numpy==2.5.5
+openfhe==1.6.1.0.24.4
+pandas==2.3.3
+PyYAML==6.0.4
+python-dateutil==4.0.0
+pytz==2026.6
+scikit-learn==1.9.1
+scipy==1.18.1
+setuptools==80.10.2
+threadpoolctl==3.8.0
+tzdata==2026.6
+xgboost==1.6.2

@@ -85,11 +85,58 @@ Com os dados baixados, executar `PYTHONPATH=. .venv-fhe/bin/python experiments/0
 | `data/raw/features.csv` ausente | Reexecutar o downloader da UCI |
 | `git status` mostra CSV ou segredos | Revisar `.gitignore` e não executar `git add -f` para dados/segredos |
 
-## 6. Registro mínimo por experimento
+## 6. Ambiente CKKSML separado
+
+O CKKSML 0.1.0 local requer Linux x86-64, CPython 3.12 e OpenFHE. Ele não deve
+ser instalado no ambiente Concrete ML já validado. O wheel fornecido localmente
+não é versionado; nesta máquina seu SHA-256 é
+`6e2388aa1a36241a874c67f11b5eb48d1ab6537a10c0d0c3dcd9b9dc511dce50`.
+
+```bash
+python3.12 -m venv .venv-ckks
+.venv-ckks/bin/python -m pip install --upgrade pip
+.venv-ckks/bin/python -m pip install 'openfhe==1.6.1.0.24.4' \
+  'ckksml @ file:///CAMINHO/ckksml-0.1.0-py3-none-any.whl' \
+  'PyYAML==6.0.4' 'pandas==2.3.3' 'xgboost==1.6.2' 'setuptools==80.10.2'
+PYTHONPATH=src .venv-ckks/bin/python -m fhe_credit.experiments run \
+  --config experiments/02_library_validation/CK01_ckks_linear_regression/config.yaml --execute
+```
+
+O ambiente instalado nesta máquina contém CKKSML 0.1.0, OpenFHE
+1.6.1.0.24.4, NumPy 2.5.5, scikit-learn 1.9.1, SciPy 1.18.1 e PyYAML 6.0.4.
+Execute `.venv-ckks/bin/python -m pip freeze` e `pip check` ao reproduzir;
+versões efetivas, CPU, RAM e sistema também são salvos no `environment.json` de
+cada Run ID. O wheel declara licença BSD-3-Clause; OpenFHE e suas dependências
+devem ser redistribuídos somente sob as respectivas licenças. Não publicar o
+wheel fornecido localmente sem autorização.
+
+O snapshot deste ambiente está em `requirements-ckks-lock.txt`. Ele documenta
+as versões observadas, mas contém um caminho deliberadamente não utilizável
+para o wheel restrito; use o caminho local autorizado no comando anterior.
+
+Consulte [CKKSML: operação e compatibilidade](ckksml.md) para o estado dos
+modelos, parâmetros observados e limites da validação.
+
+Para reproduzir uma unidade concluída, execute o comando abaixo para o arquivo
+`config.yaml` correspondente a CK01--CK05. O `timeout` é externo ao adaptador
+e é deliberado nesta fase: evita competir com a frente CVM caso uma execução
+futura fique excessivamente longa.
+
+```bash
+timeout 120s env PYTHONPATH=src .venv-ckks/bin/python -m fhe_credit.experiments run \
+  --config experiments/02_library_validation/CK02_ckks_decision_tree/config.yaml --execute
+```
+
+Substitua somente o caminho da configuração por CK01, CK03, CK04 ou CK05. O
+comando cria um novo Run ID; depois confira a integridade com
+`fhe_credit.experiments verify --run-id RUN_ID`. Não use isso para repetir a
+campanha agora: os runs documentados já são a evidência desta etapa.
+
+## 7. Registro mínimo por experimento
 
 Registrar: data/hora UTC, commit Git, versão Python, dependências instaladas (`python -m pip freeze`), CPU/arquitetura, sistema operacional, semente, ID/hash dos dados, configuração de bits, tempo de compilação e inferência. Salvar relatórios locais em `results/` e incorporar apenas tabelas/gráficos selecionados e não sensíveis quando a metodologia estiver congelada.
 
-## 7. Flujo recomendado de trabalho
+## 8. Flujo recomendado de trabalho
 
 ```bash
 git pull --ff-only

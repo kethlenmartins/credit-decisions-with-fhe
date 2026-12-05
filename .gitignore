@@ -1,6 +1,7 @@
 # Ambientes e caches locais
 .venv/
 .venv-fhe/
+.venv-ckks/
 venv/
 __pycache__/
 .pytest_cache/
@@ -14,6 +15,13 @@ experiments/**/.ipynb_checkpoints/
 
 # Dados e documentação restritos obtidos localmente
 /datasets/
+!/datasets/
+!/datasets/cvm/
+!/datasets/cvm/README.md
+!/datasets/cvm/.gitkeep
+/datasets/cvm/raw/
+/datasets/cvm/metadata/
+/datasets/cvm/processed/
 /ckksml/
 data/raw/*
 data/interim/*

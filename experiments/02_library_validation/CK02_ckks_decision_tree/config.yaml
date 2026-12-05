@@ -1,0 +1,10 @@
+schema_version: "1.0"
+experiment_id: ck02-ckks-decision-tree
+configuration_id: cfg-ck02-ckks-decision-tree-v1
+description: Validação CKKS limitada da árvore UCI histórica, com uma observação cifrada.
+scientific_status: PRELIMINARY
+dependencies: [numpy, pandas, scikit-learn, ckksml==0.1.0, openfhe==1.6.1.0.24.4]
+parameters: {seed: 42, model_kind: tree, n_bits: 6, batch_sizes: [1], timeout_seconds: 120}
+input_artifacts: [{path: data/raw/features.csv, role: features, required: true}, {path: data/raw/target.csv, role: target, required: true}]
+execution: {mode: execute, adapter: ckks-model-validation-v1, checkpointing: false}
+publication: PRIVATE

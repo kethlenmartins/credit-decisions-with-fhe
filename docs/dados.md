@@ -1,5 +1,9 @@
 # Dataset, obtenção e reprodutibilidade
 
+Para os dados públicos brasileiros de companhias abertas da CVM, consulte
+[Aquisição dos dados financeiros brasileiros da CVM](dados-cvm.md). O fluxo é
+independente do dataset UCI descrito abaixo.
+
 ## Fonte e escopo
 
 - **Repositório:** UCI Machine Learning Repository.

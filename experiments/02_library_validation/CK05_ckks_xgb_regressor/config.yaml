@@ -1,0 +1,10 @@
+schema_version: "1.0"
+experiment_id: ck05-ckks-xgb-regressor
+configuration_id: cfg-ck05-ckks-xgb-regressor-v1
+description: Validação CKKS limitada de XGBRegressor pequeno no dataset Diabetes.
+scientific_status: PRELIMINARY
+dependencies: [numpy, scikit-learn, xgboost==1.6.2, ckksml==0.1.0, openfhe==1.6.1.0.24.4]
+parameters: {seed: 42, model_kind: xgb, n_bits: 6, batch_sizes: [1], timeout_seconds: 120}
+input_artifacts: []
+execution: {mode: execute, adapter: ckks-model-validation-v1, checkpointing: false}
+publication: PRIVATE

@@ -10,6 +10,10 @@ A proposta é comparar (1) um modelo de referência em ponto flutuante, (2) um m
 
 **Situação atual:** o download do UCI 350, o baseline e os testes automatizados foram executados. A árvore Concrete ML 1.9.0 também realizou inferência FHE real, primeiro em dados sintéticos e depois em uma observação predefinida do UCI 350. Nos dois smoke tests, as classes previstas coincidiram entre execução quantizada em claro, simulação e `fhe="execute"`. Isso não demonstra equivalência de probabilidades, desempenho no conjunto completo ou estabilidade decisória.
 
+Para aquisição e inventário local dos dados públicos de companhias abertas da
+CVM (DFP, ITR e cadastro), consulte [docs/dados-cvm.md](docs/dados-cvm.md).
+Esse fluxo não cria variável-alvo nem treina modelos.
+
 ## Objetivos e escopo
 
 - Medir a influência da quantização nas métricas preditivas e nas decisões de crédito simuladas.

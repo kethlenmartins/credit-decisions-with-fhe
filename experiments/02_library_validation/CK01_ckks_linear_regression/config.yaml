@@ -1,0 +1,20 @@
+schema_version: "1.0"
+experiment_id: ck01-ckks-linear-regression
+configuration_id: cfg-ck01-ckks-linear-regression-v1
+description: >
+  Validação técnica preliminar de LinearRegression em CKKSML/OpenFHE no dataset
+  Diabetes do scikit-learn. Não representa risco de crédito ou desempenho financeiro.
+scientific_status: PRELIMINARY
+dependencies: [numpy, scikit-learn, ckksml==0.1.0, openfhe==1.6.1.0.24.4]
+parameters:
+  seed: 42
+  dataset: sklearn.datasets.load_diabetes
+  test_size: 0.2
+  calibration: train_split
+  inference_sample_sizes: [1, 2, 4, 8, 16]
+  model: LinearRegression
+  ckks_params: default_128_classic
+  timeout_seconds: 120
+input_artifacts: []
+execution: {mode: execute, adapter: ckks-linear-regression-v1, checkpointing: false}
+publication: PRIVATE

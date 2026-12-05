@@ -1,5 +1,22 @@
 schema_version: "1.0"
 experiments:
+  - {experiment_id: ck02-ckks-decision-tree, name: "CK02 — árvore CKKS UCI", area: 02_library_validation, experiment_directory: experiments/02_library_validation/CK02_ckks_decision_tree, scientific_question: Fidelidade CKKS limitada da árvore UCI histórica., hypothesis: null, dependencies: [numpy, pandas, scikit-learn, ckksml], configuration: experiments/02_library_validation/CK02_ckks_decision_tree/config.yaml, executor: src/fhe_credit/experiments/adapters.py, notebook: experiments/02_library_validation/CK02_ckks_decision_tree/analysis.ipynb, status: PRELIMINARY, expected_artifacts: [metrics.json, fidelity.json, timings.json, ckks_configuration.json], visibility: PRIVATE}
+  - {experiment_id: ck03-ckks-logistic-regression, name: "CK03 — logística CKKS UCI", area: 02_library_validation, experiment_directory: experiments/02_library_validation/CK03_ckks_logistic_regression, scientific_question: Fidelidade da probabilidade logística CKKS., hypothesis: null, dependencies: [numpy, pandas, scikit-learn, ckksml], configuration: experiments/02_library_validation/CK03_ckks_logistic_regression/config.yaml, executor: src/fhe_credit/experiments/adapters.py, notebook: null, status: PRELIMINARY, expected_artifacts: [metrics.json, fidelity.json, timings.json, ckks_configuration.json], visibility: PRIVATE}
+  - {experiment_id: ck04-ckks-random-forest-regressor, name: "CK04 — floresta CKKS Diabetes", area: 02_library_validation, experiment_directory: experiments/02_library_validation/CK04_ckks_random_forest_regressor, scientific_question: Fidelidade CKKS de uma floresta pequena., hypothesis: null, dependencies: [numpy, scikit-learn, ckksml], configuration: experiments/02_library_validation/CK04_ckks_random_forest_regressor/config.yaml, executor: src/fhe_credit/experiments/adapters.py, notebook: null, status: PRELIMINARY, expected_artifacts: [metrics.json, fidelity.json, timings.json, ckks_configuration.json], visibility: PRIVATE}
+  - {experiment_id: ck05-ckks-xgb-regressor, name: "CK05 — XGBoost CKKS Diabetes", area: 02_library_validation, experiment_directory: experiments/02_library_validation/CK05_ckks_xgb_regressor, scientific_question: Fidelidade CKKS de XGBoost pequeno., hypothesis: null, dependencies: [numpy, scikit-learn, xgboost, ckksml], configuration: experiments/02_library_validation/CK05_ckks_xgb_regressor/config.yaml, executor: src/fhe_credit/experiments/adapters.py, notebook: null, status: PRELIMINARY, expected_artifacts: [metrics.json, fidelity.json, timings.json, ckks_configuration.json], visibility: PRIVATE}
+  - experiment_id: ck01-ckks-linear-regression
+    name: "CK01 — LinearRegression com CKKSML/OpenFHE"
+    area: 02_library_validation
+    experiment_directory: experiments/02_library_validation/CK01_ckks_linear_regression
+    scientific_question: A execução CKKS real de uma regressão linear preserva a saída do modelo de referência dentro do erro numérico observado?
+    hypothesis: null
+    dependencies: [numpy, scikit-learn, ckksml==0.1.0, openfhe==1.6.1.0.24.4]
+    configuration: experiments/02_library_validation/CK01_ckks_linear_regression/config.yaml
+    executor: src/fhe_credit/experiments/adapters.py
+    notebook: experiments/02_library_validation/CK01_ckks_linear_regression/analysis.ipynb
+    status: PRELIMINARY
+    expected_artifacts: [metrics.json, fidelity.json, timings.json, ckks_configuration.json]
+    visibility: PRIVATE
   - experiment_id: n01-freddie-mac-decision-tree
     name: "N01 — árvore Freddie Mac: sklearn e Concrete ML"
     area: 04_numerical_fidelity
