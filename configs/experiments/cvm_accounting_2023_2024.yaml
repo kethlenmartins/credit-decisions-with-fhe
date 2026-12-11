@@ -1,0 +1,24 @@
+schema_version: "1.0"
+experiment_id: cvm-accounting-2023-2024
+configuration_id: cfg-cvm-accounting-2023-2024-v1
+description: >
+  Correção da razão de passivo no escore afim exploratório, com validação de contas
+  e identidades nos DFPs consolidados locais de 2023 e 2024.
+scientific_status: PRELIMINARY
+dependencies: [pandas]
+parameters:
+  years: [2023, 2024]
+  statement_scope: con
+  reference_date: year-end
+  fiscal_order: "ÚLTIMO"
+  currency: REAL
+  version_policy: latest_common_version
+  identity_relative_tolerance: 0.000001
+  invalid_identity_policy: flag_keep
+  invalid_denominator_policy: exclude
+  formula: "-4.3 - 4.5*NI/TA + 5.7*(CL+NCL)/TA - 0.004*CA/CL"
+input_artifacts:
+  - {role: dfp_2023, path: datasets/cvm/raw/dfp/dfp_cia_aberta_2023.zip}
+  - {role: dfp_2024, path: datasets/cvm/raw/dfp/dfp_cia_aberta_2024.zip}
+execution: {mode: execute, adapter: cvm-accounting-v1, checkpointing: false}
+publication: PRIVATE

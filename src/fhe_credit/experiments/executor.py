@@ -72,7 +72,8 @@ def locate_run_results_root(run_id: str, project_root: str | Path) -> Path:
         directory = entry.get("experiment_directory")
         if directory:
             candidates.append(resolve_within(root, directory) / "results" / "runs")
-    matches = [candidate for candidate in candidates if (candidate / run_id).is_dir()]
+    unique_candidates = list(dict.fromkeys(candidate.resolve() for candidate in candidates))
+    matches = [candidate for candidate in unique_candidates if (candidate / run_id).is_dir()]
     if len(matches) != 1:
         raise ArtifactIntegrityError("Run ID not found or ambiguous across authorized result directories")
     return matches[0]

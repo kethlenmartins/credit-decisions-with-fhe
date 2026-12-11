@@ -1,0 +1,55 @@
+schema_version: "1.0"
+experiment_id: br04c-cvm-inventory-definitive
+configuration_id: cfg-br04c-cvm-inventory-v1
+description: >
+  Inventário estrutural definitivo dos 33 ZIPs CVM locais. Não baixa dados, não
+  calcula indicadores e somente deve ser executado após autorização explícita.
+scientific_status: PRELIMINARY
+dependencies: []
+parameters:
+  execution_scope: definitive_full
+  expected_archives: 33
+  expected_csv_members: 608
+input_artifacts:
+  - {role: cvm_root_marker, path: "datasets/cvm/README.md"}
+  - {role: inventory_before_br04, path: "datasets/cvm/metadata/inventory_before_br04.json"}
+  - {role: inventory_br04, path: "datasets/cvm/metadata/inventory_br04.json"}
+  - {role: cadastro, path: "datasets/cvm/raw/cadastro/cad_cia_aberta.csv"}
+  - {role: dfp_2010, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2010.zip"}
+  - {role: dfp_2011, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2011.zip"}
+  - {role: dfp_2012, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2012.zip"}
+  - {role: dfp_2013, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2013.zip"}
+  - {role: dfp_2014, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2014.zip"}
+  - {role: dfp_2015, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2015.zip"}
+  - {role: dfp_2016, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2016.zip"}
+  - {role: dfp_2017, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2017.zip"}
+  - {role: dfp_2018, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2018.zip"}
+  - {role: dfp_2019, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2019.zip"}
+  - {role: dfp_2020, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2020.zip"}
+  - {role: dfp_2021, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2021.zip"}
+  - {role: dfp_2022, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2022.zip"}
+  - {role: dfp_2023, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2023.zip"}
+  - {role: dfp_2024, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2024.zip"}
+  - {role: dfp_2025, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2025.zip"}
+  - {role: dfp_2026, path: "datasets/cvm/raw/dfp/dfp_cia_aberta_2026.zip"}
+  - {role: itr_2011, path: "datasets/cvm/raw/itr/itr_cia_aberta_2011.zip"}
+  - {role: itr_2012, path: "datasets/cvm/raw/itr/itr_cia_aberta_2012.zip"}
+  - {role: itr_2013, path: "datasets/cvm/raw/itr/itr_cia_aberta_2013.zip"}
+  - {role: itr_2014, path: "datasets/cvm/raw/itr/itr_cia_aberta_2014.zip"}
+  - {role: itr_2015, path: "datasets/cvm/raw/itr/itr_cia_aberta_2015.zip"}
+  - {role: itr_2016, path: "datasets/cvm/raw/itr/itr_cia_aberta_2016.zip"}
+  - {role: itr_2017, path: "datasets/cvm/raw/itr/itr_cia_aberta_2017.zip"}
+  - {role: itr_2018, path: "datasets/cvm/raw/itr/itr_cia_aberta_2018.zip"}
+  - {role: itr_2019, path: "datasets/cvm/raw/itr/itr_cia_aberta_2019.zip"}
+  - {role: itr_2020, path: "datasets/cvm/raw/itr/itr_cia_aberta_2020.zip"}
+  - {role: itr_2021, path: "datasets/cvm/raw/itr/itr_cia_aberta_2021.zip"}
+  - {role: itr_2022, path: "datasets/cvm/raw/itr/itr_cia_aberta_2022.zip"}
+  - {role: itr_2023, path: "datasets/cvm/raw/itr/itr_cia_aberta_2023.zip"}
+  - {role: itr_2024, path: "datasets/cvm/raw/itr/itr_cia_aberta_2024.zip"}
+  - {role: itr_2025, path: "datasets/cvm/raw/itr/itr_cia_aberta_2025.zip"}
+  - {role: itr_2026, path: "datasets/cvm/raw/itr/itr_cia_aberta_2026.zip"}
+execution:
+  mode: execute
+  adapter: cvm-inventory-v1
+  checkpointing: false
+publication: PRIVATE

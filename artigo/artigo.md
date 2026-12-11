@@ -5,13 +5,13 @@ Instituto de Tecnologia e Liderança — Inteli
 
 ## Resumo
 
-A avaliação de risco financeiro pode exigir o processamento de informações sensíveis em infraestrutura externa. A criptografia totalmente homomórfica (Fully Homomorphic Encryption — FHE) permite computar sobre dados cifrados, mas exige adaptações na representação numérica e nas operações dos modelos preditivos. Este trabalho examina como essas adaptações afetam a fidelidade das previsões e a estabilidade de decisões financeiras em implementações TFHE e CKKS. A pesquisa reúne dois estudos: uma análise da precisão de quantização de uma árvore de decisão aplicada a 49.916 empréstimos imobiliários do Freddie Mac e uma comparação exploratória entre Concrete ML e CKKSML na inferência de uma função financeira afim inspirada no modelo de Zmijewski, com demonstrações contábeis brasileiras da Comissão de Valores Mobiliários. No primeiro estudo, configurações que preservaram as métricas discriminatórias ainda alcançaram discordância decisória máxima de 72,58%, mesmo com menor erro absoluto médio. No segundo, uma execução pareada separou os erros da adaptação numérica daqueles da avaliação homomórfica. O ponto central é simples: fidelidade numérica, desempenho preditivo, estabilidade decisória e custo computacional precisam ser medidos separadamente em aplicações financeiras de FHE.
+A avaliação de risco financeiro pode exigir o processamento de informações sensíveis em infraestrutura externa. A criptografia totalmente homomórfica (Fully Homomorphic Encryption — FHE) permite computar sobre dados cifrados, mas exige adaptações na representação numérica e nas operações dos modelos preditivos. Este trabalho examina como essas adaptações afetam a fidelidade das previsões e a estabilidade de decisões financeiras em implementações TFHE e CKKS. A pesquisa reúne dois estudos: uma análise da precisão de quantização de uma árvore de decisão aplicada a 49.916 empréstimos imobiliários do Freddie Mac e uma avaliação exploratória de função financeira afim em demonstrações contábeis brasileiras da Comissão de Valores Mobiliários. Uma auditoria corrigiu a razão de passivo exigível após verificar que a conta de passivo total incluía patrimônio líquido no recorte estudado. No primeiro estudo, configurações que preservaram as métricas discriminatórias ainda alcançaram discordância decisória máxima de 72,58%, mesmo com menor erro absoluto médio. No segundo, CKKS avaliou 434 observações de 2024 em lote, enquanto TFHE cifrou 13 observações estratificadas e varreu 3–12 bits em claro. Os resultados separaram erro funcional de erro criptográfico observado. Fidelidade numérica, desempenho preditivo, estabilidade decisória e custo computacional precisam ser medidos separadamente em aplicações financeiras de FHE.
 
 **Palavras-chave:** criptografia totalmente homomórfica; TFHE; CKKS; risco financeiro; quantização; estabilidade decisória.
 
 ## Abstract
 
-Machine learning models used in financial risk assessment process potentially sensitive information whose confidentiality may be compromised when inference is outsourced to external infrastructures. Fully Homomorphic Encryption (FHE) enables computation over encrypted data, but its application to predictive models requires adaptations in numerical representations and mathematical operations. This study investigates the effects of such adaptations on prediction fidelity and decision stability using TFHE- and CKKS-based implementations. The methodology comprises two experimental studies: an analysis of quantization precision in a decision tree evaluated on 49,916 Freddie Mac mortgage loans, and an exploratory comparison between Concrete ML and CKKSML for evaluating an affine financial function inspired by the Zmijewski model using Brazilian corporate financial statements. In the first study, configurations preserving discrimination metrics exhibited a maximum decision disagreement rate of 72.58%, despite reductions in mean absolute error. In the second, paired encrypted inference revealed distinct contributions from numerical adaptation and homomorphic execution errors. The results highlight the importance of jointly evaluating numerical fidelity, predictive performance, decision stability, and computational cost in financial applications of FHE.
+Machine learning models used in financial risk assessment process potentially sensitive information whose confidentiality may be compromised when inference is outsourced to external infrastructures. Fully Homomorphic Encryption (FHE) enables computation over encrypted data, but its application to predictive models requires adaptations in numerical representations and mathematical operations. This study investigates prediction fidelity and decision stability using TFHE- and CKKS-based implementations. It analyzes quantization precision in a decision tree evaluated on 49,916 Freddie Mac mortgage loans and an exploratory affine financial function using Brazilian corporate statements. An accounting audit corrected the liabilities ratio after confirming that total liabilities included equity in the selected records. Configurations preserving discrimination metrics still exhibited a maximum decision disagreement rate of 72.58% in the mortgage study. In the corrected Brazilian slice, CKKS evaluated all 434 eligible 2024 observations in a batch, while TFHE encrypted 13 stratified observations and underwent a 3–12-bit cleartext sweep. Functional and observed cryptographic errors are reported separately. These experiments do not validate real credit decisions or bankruptcy prediction.
 
 **Keywords:** fully homomorphic encryption; TFHE; CKKS; financial risk; quantization; decision stability.
 
@@ -374,7 +374,7 @@ Foi utilizada uma árvore de decisão implementada em scikit-learn, com profundi
 
 O modelo foi treinado em texto claro e adaptado ao Concrete ML 1.9.0.
 
-Inicialmente, foram avaliadas configurações de quantização entre 3 e 12 bits sobre um subconjunto de 10.000 observações. Posteriormente, as configurações de 3, 7, 8, 9, 10 e 12 bits foram avaliadas sobre o conjunto de teste completo.
+Inicialmente, foram avaliadas configurações de quantização entre 3 e 12 bits sobre um subconjunto de 10.000 observações. Posteriormente, as configurações de 3, 7, 8, 9, 10 e 12 bits foram avaliadas sobre o conjunto de teste completo. Uma análise derivada posterior estendeu a avaliação do conjunto completo a todas as precisões de 3 a 12 bits, sem novo treinamento do N01.
 
 As configurações de 9 e 10 bits também foram submetidas à execução homomórfica real sobre cinco observações selecionadas deterministicamente.
 
@@ -386,7 +386,7 @@ Foram consideradas demonstrações consolidadas referentes aos exercícios encer
 
 A construção do conjunto experimental considerou os registros identificados como último exercício, expressos em reais, e aplicou critérios de seleção relacionados à disponibilidade das contas, versões das demonstrações e validade dos denominadores.
 
-Após o processamento, foram obtidas 440 observações para 2023 e 436 para 2024.
+Na extração histórica, foram obtidas 440 observações para 2023 e 436 para 2024. A auditoria contábil posterior, que exige versão e escala comuns entre todas as contas, obteve 429 e 434 observações elegíveis, respectivamente. Os dois universos devem ser distinguidos.
 
 As contas utilizadas na implementação experimental são apresentadas a seguir.
 
@@ -409,7 +409,7 @@ $$
 
 A notação $TL^*$ distingue a conta utilizada na implementação da definição de passivo exigível requerida pelo indicador convencional de alavancagem.
 
-A conta de passivo total da estrutura brasileira pode incluir o patrimônio líquido. Portanto, a equivalência entre essa conta e o passivo exigível não está estabelecida neste experimento.
+A auditoria dos DFPs de 2023 e 2024 confirmou que, no recorte padronizado e pareado, a conta `2` inclui a conta `2.03` de patrimônio líquido consolidado. As identidades `TA=BPP[2]` e `BPP[2]=BPP[2.01]+BPP[2.02]+BPP[2.03]` fecharam nos 431 registros completos de 2023 e nos 437 de 2024. Assim, a razão $TL^*/TA$ do experimento histórico não é passivo exigível sobre ativos nesse recorte.
 
 Essa limitação não impede a avaliação da fidelidade computacional de uma mesma função de referência, mas impede interpretar o resultado como reprodução contabilmente validada do score original de Zmijewski.
 
@@ -419,11 +419,11 @@ A escolha da regressão linear permite controlar a complexidade computacional e 
 
 Os dados de 2023 foram utilizados no ajuste e os dados de 2024 constituíram o conjunto temporal de teste.
 
-O mesmo conjunto de coeficientes foi adaptado aos dois ambientes criptográficos. Em razão de incompatibilidades de serialização entre as versões 1.5 e 1.9 do scikit-learn, os coeficientes e o intercepto foram reconstituídos no segundo ambiente sem novo treinamento.
+O mesmo modelo ajustado foi adaptado aos dois ambientes criptográficos na execução histórica. Como $TL^*/TA=1$ nas observações pareadas, o ajuste produziu coeficiente zero nessa razão e absorveu sua contribuição no intercepto, resultando em `1,4 - 4,5 NI/TA - 0,004 CA/CL`. Em razão de incompatibilidades de serialização entre as versões 1.5 e 1.9 do scikit-learn, os coeficientes e o intercepto foram reconstituídos no segundo ambiente sem novo treinamento. A campanha corrigida posterior usou diretamente os coeficientes fixos da função afim, sem ajuste estatístico.
 
 O Concrete ML foi configurado com quantização de 8 bits. A configuração CKKS utilizou nível de segurança declarado `128_classic`, dimensão do anel de 8192, profundidade multiplicativa igual a um e parâmetro de escala 35.
 
-A avaliação homomórfica real foi realizada sobre uma observação de 2024, mantendo a mesma referência numérica para os dois ambientes.
+A avaliação homomórfica histórica foi realizada sobre uma observação de 2024, mantendo a mesma referência numérica para os dois ambientes. A campanha corrigida posterior executou CKKS em todas as 434 observações elegíveis de 2024 e TFHE em uma amostra determinística de 13 observações.
 
 ### 5.4. Métricas
 
@@ -473,6 +473,8 @@ Essa métrica representa a proporção do valor original dos empréstimos associ
 ### 6.1. Influência da quantização no desempenho preditivo
 
 A Tabela 1 apresenta os resultados da inferência quantizada em texto claro sobre o conjunto de teste completo do Estudo A.
+
+Uma reexecução integral da configuração N01 pelo executor, Run ID `run-20261211T203411348717Z-45ffe9ad0e164e0c9fdbe247d0e324e4`, reproduziu exatamente ROC-AUC, precisão média, Brier e log loss do run anterior `run-20261127T234733877676Z-e3206070d8354379b66aeb798aa2d2ab`. A configuração histórica manteve os primeiros cinco registros para a prova FHE; uma nova configuração de amostragem estratificada foi executada separadamente.
 
 **Tabela 1 — Desempenho preditivo e fidelidade numérica (N = 49.916).**
 
@@ -574,9 +576,11 @@ Entre as configurações de 9 e 10 bits, o tempo total da chamada de inferência
 
 Esses resultados ilustram um possível compromisso entre fidelidade numérica e custo computacional, sem estabelecer uma relação geral de desempenho entre configurações de quantização.
 
-### 6.4. Comparação exploratória entre TFHE e CKKS
+Uma execução posterior, Run ID `run-20261211T203820804298Z-11a1806802134107b89b1b832e6ffe7b`, selecionou deterministicamente 12 observações a 8 bits e cobriu as seis folhas ocupadas no teste. A saída FHE coincidiu com a predição quantizada em claro nas 12, mas diferiu da simulação em ao menos uma (`MAE=0,001305874`). Uma comparação pareada no Run ID `run-20261211T204315979322Z-0c753b83864b422eb03ea569b98bf391` mostrou que, em 1.000 linhas, a simulação diferiu da saída quantizada em 7 casos com `p_error=0,001` e em nenhum com `p_error=0,00001`. Nas mesmas 12 linhas cifradas, não houve diferença entre claro quantizado, simulação e FHE em nenhuma das duas compilações. Não foi observada falha criptográfica; os tamanhos de amostra não permitem estimar sua probabilidade.
 
-A Tabela 4 apresenta os resultados da execução pareada sobre uma observação financeira brasileira de 2024.
+### 6.4. Comparação exploratória histórica entre TFHE e CKKS
+
+A Tabela 4 apresenta os resultados históricos da execução pareada sobre uma observação financeira brasileira de 2024, **antes da correção da definição contábil de passivo**. Não deve ser combinada diretamente com os resultados do recorte corrigido.
 
 **Tabela 4 — Inferência homomórfica da função financeira brasileira.**
 
@@ -623,6 +627,20 @@ O ambiente CKKSML também reportou os seguintes tempos internos:
 Os tempos de execução foram obtidos por meio das interfaces de alto nível das bibliotecas.
 
 Embora Concrete ML tenha apresentado menores tempos na configuração observada, as fronteiras de medição, a ausência de repetições e a ausência de equivalência demonstrada entre as configurações criptográficas impedem interpretar esses valores como um benchmark conclusivo entre TFHE e CKKS.
+
+### 6.6. Auditoria contábil e novas execuções no recorte corrigido
+
+A auditoria contábil foi executada no Run ID `run-20261211T202049934063Z-dd9e79c45963446fb0dd24056e252d8d`. Ao exigir a mesma versão e escala monetária para BPA, BPP e DRE, obteve 429 observações elegíveis em 2023 e 434 em 2024, após excluir dois e três denominadores inválidos, respectivamente. No recorte completo de contas, as identidades `TA=BPP[2]` e `BPP[2]=BPP[2.01]+BPP[2.02]+BPP[2.03]` fecharam sem resíduo. Logo, o escore histórico baseado em `BPP[2]/TA` inclui patrimônio líquido e não mede a razão de passivo exigível pretendida.
+
+No mesmo universo pareado, a média do escore antigo foi 1,493912 em 2023 e 1,709036 em 2024. A função corrigida, com `(2.01+2.02)/TA`, produziu médias 2,950972 e 3,771716. O MAE da mudança por companhia foi 5,552801 e 6,061049, respectivamente. A avaliação direta da função afim coincidiu com o cálculo por razões até erro máximo de `7,11×10⁻¹⁵` em 2024. Esses números descrevem uma alteração contábil e computacional, sem rótulo de insolvência ou validação de crédito.
+
+O Run ID CKKS `run-20261211T202455768459Z-413df478bd7540768a187c6256d1daf8` avaliou as 434 observações de 2024 em um grupo, com um ciphertext de entrada e um de saída. CKKSML 0.1.0 selecionou segurança `128_classic`, anel 8192, escala 35 e profundidade 1. O MAE criptográfico, entre simulação e execução, foi `5,378×10⁻⁶`. O MAE funcional, entre referência direta e simulação, foi 0,029560; uma observação fora da faixa de calibração de 2023 foi recortada antes da cifragem e teve erro funcional máximo 12,829073. A compilação levou 2,793354 s, geração de chaves 0,051124 s, cifragem 0,017763 s, avaliação 0,039485 s e decifragem 0,024089 s neste processo local.
+
+O Run ID TFHE `run-20261211T202932188213Z-ad855065462442c780d9d76e1c72b23a` avaliou, em claro, precisões de 3 a 12 bits nas 434 observações e cifrou 13 observações escolhidas deterministicamente por faixas de score e proximidade a limiares derivados de 2023. A 8 bits, o MAE de adaptação em toda a população foi 1,573293. Nas 13 observações, duas compilações com `p_error` solicitado de 0,001 e 0,00001 produziram saídas FHE idênticas à simulação, sem falha criptográfica observada; o MAE de adaptação dessa amostra foi 19,375576. A função afim não possui folhas; a amostragem por folhas permanece requisito separado para a árvore N01. O erro de adaptação não deve ser atribuído à criptografia.
+
+![Figura 7 — MAE e DDR máxima na varredura completa do N01.](assets/fig07_n01_precisao_20261211.png)
+
+![Figura 8 — Erro funcional TFHE por precisão no recorte CVM corrigido.](assets/fig08_cvm_tfhe_precisao_20261211.png)
 
 ## 7. Discussão
 
@@ -673,13 +691,13 @@ Quanto à validade financeira, o conjunto Freddie Mac representa empréstimos hi
 
 O saldo principal original utilizado na DDR ponderada não corresponde necessariamente à exposição no momento da inadimplência ou à perda financeira realizada.
 
-No estudo brasileiro, a função financeira implementada possui uma equivalência contábil ainda não validada para a variável de passivo exigível. Os resultados devem, portanto, ser interpretados como avaliação de fidelidade computacional de uma função afim, e não como validação do modelo original de Zmijewski.
+No estudo brasileiro, a auditoria confirmou que a conta `2` do BPP inclui patrimônio líquido no recorte padronizado de 2023–2024. A função corrigida usa a soma das contas `2.01` e `2.02` para passivo exigível. Isso não valida o modelo original de Zmijewski, a previsão de insolvência ou decisões de crédito reais.
 
 Quanto à validade experimental, o Estudo A considera uma única árvore de decisão, e as execuções homomórficas reais foram realizadas sobre subconjuntos reduzidos.
 
-O Estudo B considera uma única observação cifrada, sem repetições, intervalos de confiança ou avaliação de variabilidade. Não é possível generalizar as magnitudes de erro observadas para outras populações, modelos ou configurações.
+A comparação brasileira histórica considerou uma única observação cifrada. A campanha corrigida incluiu 434 observações em CKKS e 13 em TFHE, mas não teve repetições independentes nem intervalos de confiança. Não é possível generalizar as magnitudes de erro observadas para outras populações, modelos ou configurações.
 
-A origem específica do erro de adaptação observado no Concrete ML não foi isolada. A análise dos efeitos individuais da quantização das entradas, dos coeficientes e das saídas permanece pendente.
+Na observação histórica de erro 0,366775, uma ablação atribuiu 0,352354 da diferença assinada à quantização das entradas; o resíduo de 0,014422 ainda reúne efeitos dos coeficientes, operações e saída. A varredura no recorte corrigido mostrou erros de adaptação relevantes, especialmente em linhas extremas. Permanece pendente a decomposição completa por componente e a avaliação de faixas de calibração sem escolha orientada pelo teste.
 
 Quanto à validade computacional, as configurações TFHE e CKKS não tiveram sua equivalência de segurança demonstrada. Os tempos reportados também não isolam sistematicamente os custos de geração de chaves e demais operações internas.
 

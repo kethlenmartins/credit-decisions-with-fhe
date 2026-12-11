@@ -1,0 +1,22 @@
+schema_version: "1.0"
+experiment_id: cvm-tfhe-affine-2024
+configuration_id: cfg-cvm-tfhe-affine-2024-v1
+description: >
+  Varredura 3–12 bits em claro e verificação TFHE estratificada a 8 bits com
+  duas probabilidades de erro, no recorte CVM corrigido.
+scientific_status: PRELIMINARY
+dependencies: [numpy, pandas, scikit-learn, concrete-ml]
+parameters:
+  calibration_year: 2023
+  evaluation_year: 2024
+  coefficients: [-4.5, 5.7, -0.004]
+  intercept: -4.3
+  precision_bits: [3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  fhe_bits: 8
+  p_error_values: [0.001, 0.00001]
+  sample_policy: risk_terciles_and_training_threshold_neighbors
+input_artifacts:
+  - {role: accounting_2023, path: experiments/07_tfhe_ckks_brazilian_finance/results/runs/run-20261211T202049934063Z-dd9e79c45963446fb0dd24056e252d8d/accounting_2023.csv}
+  - {role: accounting_2024, path: experiments/07_tfhe_ckks_brazilian_finance/results/runs/run-20261211T202049934063Z-dd9e79c45963446fb0dd24056e252d8d/accounting_2024.csv}
+execution: {mode: execute, adapter: cvm-tfhe-affine-v1, checkpointing: false}
+publication: PRIVATE

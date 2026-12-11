@@ -1,0 +1,21 @@
+schema_version: "1.0"
+experiment_id: cvm-ckks-affine-2024
+configuration_id: cfg-cvm-ckks-affine-2024-v1
+description: >
+  Inferência CKKS em lote da função afim corrigida em todas as observações
+  elegíveis de 2024, calibrada com as observações elegíveis de 2023.
+scientific_status: PRELIMINARY
+dependencies: [numpy, pandas, scikit-learn, ckksml]
+parameters:
+  calibration_year: 2023
+  evaluation_year: 2024
+  model: fixed_affine
+  coefficients: [-4.5, 5.7, -0.004]
+  intercept: -4.3
+  batch_policy: all_eligible
+  cryptographic_parameters: ckksml_defaults
+input_artifacts:
+  - {role: accounting_2023, path: experiments/07_tfhe_ckks_brazilian_finance/results/runs/run-20261211T202049934063Z-dd9e79c45963446fb0dd24056e252d8d/accounting_2023.csv}
+  - {role: accounting_2024, path: experiments/07_tfhe_ckks_brazilian_finance/results/runs/run-20261211T202049934063Z-dd9e79c45963446fb0dd24056e252d8d/accounting_2024.csv}
+execution: {mode: execute, adapter: cvm-ckks-affine-v1, checkpointing: false}
+publication: PRIVATE

@@ -1,0 +1,20 @@
+schema_version: "1.0"
+experiment_id: n01-freddie-p-error-sensitivity
+configuration_id: cfg-n01-freddie-p-error-sensitivity-v1
+description: >
+  Compara duas probabilidades de erro no mesmo modelo N01 e na amostra
+  estratificada previamente persistida, sem reler os ZIPs Freddie Mac.
+scientific_status: EXPLORATORY
+dependencies: [numpy, scikit-learn, concrete-ml==1.9.0]
+parameters:
+  source_run_id: run-20261211T203820804298Z-11a1806802134107b89b1b832e6ffe7b
+  seed: 42
+  n_bits: 8
+  simulation_size: 1000
+  p_error_values: [0.001, 0.00001]
+input_artifacts:
+  - {role: prepared_dataset, path: experiments/04_numerical_fidelity/N01_freddie_mac_decision_tree/results/runs/run-20261211T203820804298Z-11a1806802134107b89b1b832e6ffe7b/prepared_dataset.npz}
+  - {role: sklearn_model, path: experiments/04_numerical_fidelity/N01_freddie_mac_decision_tree/results/runs/run-20261211T203820804298Z-11a1806802134107b89b1b832e6ffe7b/sklearn_model.joblib}
+  - {role: source_fidelity, path: experiments/04_numerical_fidelity/N01_freddie_mac_decision_tree/results/runs/run-20261211T203820804298Z-11a1806802134107b89b1b832e6ffe7b/fidelity.json}
+execution: {mode: execute, adapter: freddie-sensitivity-v1, checkpointing: false}
+publication: PRIVATE

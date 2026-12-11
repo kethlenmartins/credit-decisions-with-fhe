@@ -4,6 +4,7 @@ import zipfile
 from src.fhe_credit.cvm_data import (
     build_inventory,
     download_artifact,
+    inventory_selected_members,
     is_valid_zip,
     parse_years,
     planned_artifacts,
@@ -72,3 +73,35 @@ def test_csv_profile_keeps_account_and_cnpj_identifiers_as_strings(tmp_path):
     profile = csv_profile(path)
     assert profile["observed_types"]["CNPJ_CIA"] == "string"
     assert profile["observed_types"]["CD_CONTA"] == "string"
+
+
+def test_csv_profile_reports_raw_semantic_and_effective_types(tmp_path):
+    from src.fhe_credit.cvm_data import csv_profile
+    path = tmp_path / "semantic.csv"
+    path.write_text(
+        "CNPJ_CIA;CD_CVM;DS_CONTA;VERSAO;VL_CONTA;DT_REFER\n"
+        "12.345.678/0001-95;00123;Conta 1.01;2;1,25;2024-12-31\n",
+        encoding="utf-8",
+    )
+    profile = csv_profile(path)
+    assert profile["inferred_types"]["CD_CVM"] == "integer"
+    assert profile["semantic_types"]["CD_CVM"] == "string"
+    assert profile["effective_read_types"]["CD_CVM"] == "string"
+    assert profile["semantic_types"]["DS_CONTA"] == "string"
+    assert profile["semantic_types"]["VERSAO"] == "integer"
+    assert profile["semantic_types"]["VL_CONTA"] == "number"
+    assert profile["semantic_types"]["DT_REFER"] == "date"
+
+
+def test_incremental_inventory_reads_only_declared_realistic_member_shape(tmp_path):
+    root = tmp_path / "cvm"
+    archive_path = root / "raw" / "dfp" / "dfp_cia_aberta_2026.zip"
+    archive_path.parent.mkdir(parents=True)
+    with zipfile.ZipFile(archive_path, "w") as archive:
+        archive.writestr("dfp_cia_aberta_parecer_2026.csv", "CNPJ_CIA;DT_REFER\n12.345.678/0001-95;2026-03-31\n")
+        archive.writestr("other.csv", "unused;column\n1;2\n")
+    result = inventory_selected_members(root, [{"archive": "dfp/dfp_cia_aberta_2026.zip", "member": "dfp_cia_aberta_parecer_2026.csv"}])
+    profile = result["archives"][0]["csv_profiles"][0]
+    assert len(result["archives"][0]["csv_profiles"]) == 1
+    assert profile["company_identifier"] == "CNPJ_CIA"
+    assert profile["source_archive"] == "dfp_cia_aberta_2026.zip"

@@ -11,3 +11,15 @@ timeout 180s env PYTHONPATH=. .venv-ckks/bin/python experiments/07_tfhe_ckks_bra
 
 Os artefatos privados ficam em `results/runs/emergency-zmijewski-v1/`. O script
 lê ZIPs locais, não baixa nem reexecuta inventário.
+
+## Campanha corrigida de 11/12/2026
+
+O bloco acima é histórico e usa `BPP[2]/TA`. A nova campanha usa `(BPP[2.01]+BPP[2.02])/TA` após validar descrições e identidades. Execute cada configuração pelo executor; os caminhos dos CSVs contábeis no YAML apontam para o Run ID já executado e devem ser atualizados somente se houver uma nova execução contábil validada:
+
+```bash
+PYTHONPATH=. venv/bin/python -m src.fhe_credit.experiments --project-root . run --config configs/experiments/cvm_accounting_2023_2024.yaml --execute
+PYTHONPATH=. .venv-ckks/bin/python -m src.fhe_credit.experiments --project-root . run --config configs/experiments/cvm_ckks_affine_2024.yaml --execute
+PYTHONPATH=. .venv-fhe/bin/python -m src.fhe_credit.experiments --project-root . run --config configs/experiments/cvm_tfhe_affine_2024.yaml --execute
+```
+
+Relatórios: `docs/relatorio-correcao-contabil-cvm.md`, `docs/relatorio-ckks-cvm-2026-12-11.md` e `docs/relatorio-tfhe-diagnostico-cvm-2026-12-11.md`.

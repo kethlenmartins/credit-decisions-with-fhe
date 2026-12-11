@@ -126,6 +126,95 @@ class LegacyReportImportAdapter:
 
 
 @dataclass(frozen=True)
+class CvmInventoryAdapter:
+    """Run a bounded, registered CVM inventory validation over declared members only."""
+
+    identifier: str = "cvm-inventory-v1"
+    supports_computational_resume: bool = False
+
+    def run(self, config: dict[str, Any], output_directory: Path) -> list[str]:
+        import csv
+        import json
+        import time
+
+        from ..cvm_data import build_inventory, compare_inventories, flat_profiles, inventory_selected_members, inventory_summary, write_csv
+
+        parameters = config["parameters"]
+        scope = parameters.get("execution_scope")
+        if scope not in {"incremental_validation", "definitive_full"}:
+            raise ValueError("CVM adapter requires an approved execution_scope")
+        selected = parameters.get("selected_members")
+        if scope == "incremental_validation" and (not isinstance(selected, list) or not selected):
+            raise ValueError("CVM validation requires an explicit non-empty selected_members list")
+        raw_root = Path(config["_resolved_input_paths"]["cvm_root_marker"]).parent
+        log_path = output_directory / "execution.log"
+        started = time.perf_counter()
+        with log_path.open("w", encoding="utf-8") as log:
+            log.write(f"CVM inventory started scope={scope}\n")
+            if scope == "incremental_validation":
+                log.write(f"selected_members={len(selected)}\n")
+            try:
+                data = inventory_selected_members(raw_root, selected) if scope == "incremental_validation" else build_inventory(raw_root, verbose=True)
+                profiles = flat_profiles(data)
+                issues = [
+                    {"source_archive": profile.get("source_archive"), "zip_member": profile.get("zip_member", profile.get("member")),
+                     "severity": "error" if profile.get("parsing_status") == "failed" else "warning",
+                     "kind": issue.get("kind"), "line": issue.get("line"), "detail": issue.get("detail")}
+                    for profile in profiles for issue in profile.get("parsing_issues", [])
+                ]
+                (output_directory / "inventory.json").write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                fields = sorted({key for profile in profiles for key in profile})
+                with (output_directory / "inventory.csv").open("w", encoding="utf-8", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=fields)
+                    writer.writeheader()
+                    for profile in profiles:
+                        writer.writerow({key: json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list)) else value for key, value in profile.items()})
+                with (output_directory / "inventory_issues.csv").open("w", encoding="utf-8", newline="") as stream:
+                    writer = csv.DictWriter(stream, fieldnames=["source_archive", "zip_member", "severity", "kind", "line", "detail"])
+                    writer.writeheader(); writer.writerows(issues)
+                summary = inventory_summary(data) | {"execution_scope": scope, "selected_members": len(selected) if isinstance(selected, list) else None,
+                                                       "elapsed_seconds": time.perf_counter() - started,
+                                                       "status": "FAILED" if any(issue["severity"] == "error" for issue in issues) else "COMPLETED_WITH_WARNINGS" if issues else "COMPLETED"}
+                write_json_atomic(output_directory / "inventory_summary.json", summary)
+                if scope == "definitive_full":
+                    before_path = Path(config["_resolved_input_paths"]["inventory_before_br04"])
+                    corrected_path = Path(config["_resolved_input_paths"]["inventory_br04"])
+                    before = json.loads(before_path.read_text(encoding="utf-8"))
+                    corrected = json.loads(corrected_path.read_text(encoding="utf-8"))
+                    comparison = compare_inventories(corrected, data)
+                    write_csv(output_directory / "inventory_diff.csv", comparison["changes"])
+                    expected_archives = parameters["expected_archives"]
+                    expected_members = parameters["expected_csv_members"]
+                    def all_text(column: str) -> bool:
+                        return all(column not in profile["columns"] or (profile["semantic_types"].get(column) == "string" and profile["effective_read_types"].get(column) == "string") for profile in profiles)
+                    validation = {
+                        "schema_version": "1.0", "scope": "definitive full CVM inventory validation",
+                        "historical_reference_sha256": {"inventory_before_br04": __import__("hashlib").sha256(before_path.read_bytes()).hexdigest(), "inventory_br04": __import__("hashlib").sha256(corrected_path.read_bytes()).hexdigest()},
+                        "reconciliation": {"expected_archives": expected_archives, "observed_archives": len(data["archives"]), "expected_csv_members": expected_members, "observed_csv_members": len(profiles), "historical_rows": sum(p.get("rows", 0) for p in flat_profiles(corrected)), "observed_rows": sum(p.get("rows", 0) for p in profiles)},
+                        "criteria": [
+                            {"id": "archive_count", "status": "PASS" if len(data["archives"]) == expected_archives else "FAIL"},
+                            {"id": "member_count", "status": "PASS" if len(profiles) == expected_members else "FAIL"},
+                            {"id": "parsing", "status": "PASS" if not any(p["parsing_status"] == "failed" for p in profiles) else "FAIL"},
+                            {"id": "identifier_quality", "status": "PASS" if all(p.get("company_identifier") is None or p.get("identifier_quality") for p in profiles) else "FAIL"},
+                            {"id": "text_identifiers_and_accounts", "status": "PASS" if all_text("CD_CVM") and all_text("CNPJ_CIA") and all_text("CD_CONTA") and all_text("DS_CONTA") else "FAIL"},
+                            {"id": "structured_provenance", "status": "PASS" if all(p.get("source_archive") and p.get("zip_member") and p.get("family") and p.get("file_year") for p in profiles) else "FAIL"},
+                            {"id": "statistic_states", "status": "PASS" if all(p.get("statistic_states") for p in profiles) else "FAIL"},
+                        ],
+                        "comparison_summary": {key: comparison[key] for key in ("before", "after", "delimiter_changes", "company_count_changes", "schema_changes", "integrity_changes")},
+                    }
+                    write_json_atomic(output_directory / "inventory_validation.json", validation)
+                log.write(f"profiles={len(profiles)} issues={len(issues)} elapsed_seconds={summary['elapsed_seconds']:.6f}\n")
+                if summary["status"] == "FAILED":
+                    raise RuntimeError("CSV parsing failure recorded; run cannot be completed")
+            except Exception as error:
+                log.write(f"status=FAILED error={type(error).__name__}\n")
+                raise
+            log.write("status=COMPLETED\n")
+        names = ["inventory.json", "inventory.csv", "inventory_summary.json", "inventory_issues.csv", "execution.log"]
+        return [*names, "inventory_diff.csv", "inventory_validation.json"] if scope == "definitive_full" else names
+
+
+@dataclass(frozen=True)
 class FreddieMacDecisionTreeAdapter:
     identifier: str = "freddie-mac-decision-tree-v1"
     supports_computational_resume: bool = False
@@ -133,6 +222,46 @@ class FreddieMacDecisionTreeAdapter:
     def run(self, config: dict[str, Any], output_directory: Path) -> list[str]:
         from .freddie_tree import run_n01
         return run_n01(config, output_directory)
+
+
+@dataclass(frozen=True)
+class CvmAccountingAdapter:
+    identifier: str = "cvm-accounting-v1"
+    supports_computational_resume: bool = False
+
+    def run(self, config: dict[str, Any], output_directory: Path) -> list[str]:
+        from .cvm_accounting import run_accounting
+        return run_accounting(config, output_directory)
+
+
+@dataclass(frozen=True)
+class CvmCkksAdapter:
+    identifier: str = "cvm-ckks-affine-v1"
+    supports_computational_resume: bool = False
+
+    def run(self, config: dict[str, Any], output_directory: Path) -> list[str]:
+        from .cvm_ckks import run_ckks
+        return run_ckks(config, output_directory)
+
+
+@dataclass(frozen=True)
+class CvmTfheAdapter:
+    identifier: str = "cvm-tfhe-affine-v1"
+    supports_computational_resume: bool = False
+
+    def run(self, config: dict[str, Any], output_directory: Path) -> list[str]:
+        from .cvm_tfhe import run_tfhe
+        return run_tfhe(config, output_directory)
+
+
+@dataclass(frozen=True)
+class FreddieSensitivityAdapter:
+    identifier: str = "freddie-sensitivity-v1"
+    supports_computational_resume: bool = False
+
+    def run(self, config: dict[str, Any], output_directory: Path) -> list[str]:
+        from .freddie_sensitivity import run_sensitivity
+        return run_sensitivity(config, output_directory)
 
 
 @dataclass(frozen=True)
@@ -325,7 +454,12 @@ ADAPTERS: dict[str, Adapter] = {
     SyntheticDecisionStabilityAdapter.identifier: SyntheticDecisionStabilityAdapter(),
     HistoricalUciPlaintextBaselineAdapter.identifier: HistoricalUciPlaintextBaselineAdapter(),
     LegacyReportImportAdapter.identifier: LegacyReportImportAdapter(),
+    CvmInventoryAdapter.identifier: CvmInventoryAdapter(),
     FreddieMacDecisionTreeAdapter.identifier: FreddieMacDecisionTreeAdapter(),
+    CvmAccountingAdapter.identifier: CvmAccountingAdapter(),
+    CvmCkksAdapter.identifier: CvmCkksAdapter(),
+    CvmTfheAdapter.identifier: CvmTfheAdapter(),
+    FreddieSensitivityAdapter.identifier: FreddieSensitivityAdapter(),
     CkksLinearRegressionAdapter.identifier: CkksLinearRegressionAdapter(),
     CkksModelAdapter.identifier: CkksModelAdapter(),
 }

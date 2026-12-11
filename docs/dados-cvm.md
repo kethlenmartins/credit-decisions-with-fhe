@@ -67,9 +67,12 @@ ignorado pelo Git, mas é verificável por recalcular SHA-256 e `ZipFile.testzip
 
 ## Inventário e notebook
 
-`inventory.json` lista os membros de cada ZIP, colunas, tipos observados por
-inferência textual (`integer`, `number`, `date`, `string`, `mixed` ou `missing`,
-sem coerção dos dados), encoding, delimitador, linhas, `DT_REFER`,
+`inventory.json` lista os membros de cada ZIP, colunas, tipo inferido a partir
+dos valores (`integer`, `number`, `date`, `string`, `mixed` ou `missing`), tipo
+semântico esperado e tipo efetivo de leitura quando esses campos estiverem
+disponíveis na versão do esquema. A leitura preserva identificadores e códigos
+como texto, sem coerção silenciosa. O inventário também registra encoding,
+delimitador, linhas, `DT_REFER`,
 companhias distintas por `CD_CVM` e schemas por série/arquivo. A presença de BPA,
 BPP, DRE, DMPL e DFC e as variantes consolidadas/individuais é reportada a partir
 dos nomes internos efetivamente adquiridos; não se presume disponibilidade em anos
@@ -78,6 +81,12 @@ sem arquivo local.
 O notebook [`experiments/05_cvm_data_inventory.ipynb`](../experiments/05_cvm_data_inventory.ipynb)
 apenas lê `metadata/inventory.json`; ele não chama o downloader. Caso o inventário
 não exista, a mensagem orienta a executar o comando local acima.
+
+O inventário histórico `inventory_br04.json` precede o esquema ampliado de
+rastreabilidade; sua validação e as pendências estão em
+[`relatorio-encerramento-br04.md`](relatorio-encerramento-br04.md). Ele não deve
+ser interpretado como uma execução com Run ID, manifesto de execução ou estados
+de parsing por membro.
 
 Para a auditoria incremental posterior de qualidade e disponibilidade contábil,
 consulte [BR04 — Auditoria CVM](auditoria-cvm.md).

@@ -8,11 +8,13 @@ A proposta é comparar (1) um modelo de referência em ponto flutuante, (2) um m
 
 **Pergunta central:** como a precisão de quantização de modelos de risco de crédito compatíveis com FHE afeta a estabilidade das decisões de concessão simuladas e o custo computacional da inferência criptografada?
 
-**Situação atual:** o download do UCI 350, o baseline e os testes automatizados foram executados. A árvore Concrete ML 1.9.0 também realizou inferência FHE real, primeiro em dados sintéticos e depois em uma observação predefinida do UCI 350. Nos dois smoke tests, as classes previstas coincidiram entre execução quantizada em claro, simulação e `fhe="execute"`. Isso não demonstra equivalência de probabilidades, desempenho no conjunto completo ou estabilidade decisória.
+**Situação atual (11/12/2026):** além dos smoke tests históricos, o N01 Freddie Mac possui análise numérica do teste completo em 3–12 bits. A auditoria CVM de 2023–2024 corrigiu a definição de passivo exigível e gerou novos runs TFHE e CKKS rastreáveis. O CKKS avaliou todas as 434 observações elegíveis de 2024; uma foi recortada por exceder a faixa calibrada. O inventário histórico BR04-C segue em processo separado e não é pré-requisito desses resultados. Consulte a [matriz de fechamento](docs/matriz-fechamento-2026-12-11.md) para o estado de cada feedback e o [adendo ao protocolo](docs/adendo-protocolo-2026-12-11.md) para as definições efetivamente usadas.
 
 Para aquisição e inventário local dos dados públicos de companhias abertas da
 CVM (DFP, ITR e cadastro), consulte [docs/dados-cvm.md](docs/dados-cvm.md).
 Esse fluxo não cria variável-alvo nem treina modelos.
+
+Relatórios da campanha de fechamento: [correção contábil CVM](docs/relatorio-correcao-contabil-cvm.md), [Freddie Mac](docs/relatorio-freddie-mac-2026-12-11.md), [CKKS CVM](docs/relatorio-ckks-cvm-2026-12-11.md), [diagnóstico TFHE](docs/relatorio-tfhe-diagnostico-cvm-2026-12-11.md) e [validação e pendências](docs/relatorio-validacao-2026-12-11.md). Os dados por empresa e as predições individuais são privados; estes relatórios trazem apenas agregados.
 
 ## Objetivos e escopo
 
@@ -34,35 +36,22 @@ Orientação e demais colaboradores: preencher quando definidos.
 
 ```text
 fhe-credit-decision/
-├── README.md                     # Este guia
-├── AGENTS.md                    # Regras de trabalho para Codex e agentes
-├── artigo/                       # Conteúdo científico em Markdown
-│   ├── README.md                 # Guia de escrita científica
-│   ├── artigo.md                 # Manuscrito em elaboração
-│   ├── trabalhos-relacionados.md # Síntese crítica da literatura
-│   ├── matriz-bibliografica.csv  # Estudos, métodos, contribuição e lacunas
-│   └── protocolo-experimental.md # Perguntas, hipóteses e plano de experimento
-├── docs/                         # Documentação operacional
-│   ├── ambiente.md               # Configuração do computador e resolução de erros
-│   └── dados.md                  # Origem e rastreabilidade dos dados
-├── src/fhe_credit/               # Implementação Python em inglês
-│   ├── download_data.py          # Download e manifesto UCI
-│   ├── experiment_results.py     # Comparação e persistência de relatórios
-│   └── policies.py               # Políticas simuladas
-├── experiments/                  # Experimentos numerados
-│   ├── 01_baseline.py            # Árvore sem FHE
-│   ├── 02_fhe_smoke.py           # Smoke test sintético: claro, simulação e FHE
-│   └── 03_fhe_uci_smoke.py       # Uma observação UCI no mesmo circuito FHE
+├── artigo/artigo.md               # Manuscrito científico
+├── artigo/assets/                 # Figuras geradas em Python
+├── configs/experiments/           # Configurações rastreáveis
+├── docs/                          # Protocolo, dados, ambiente e relatórios
+├── experiments/04_numerical_fidelity/ # Estudo Freddie Mac
+├── experiments/07_tfhe_ckks_brazilian_finance/ # Estudo CVM
+├── src/fhe_credit/experiments/    # Executor e adaptadores
 ├── tests/                         # Testes automatizados
-├── data/raw/                      # Dados baixados, ignorados pelo Git
-├── data/processed/                # Dados tratados, ignorados pelo Git
-├── results/                       # Artefatos locais, ignorados pelo Git
+├── datasets/                      # Insumos locais privados
+├── data/                          # Dados UCI locais privados
 ├── requirements-base.txt
-├── requirements-fhe.txt
-├── requirements-fhe-lock.txt     # Snapshot do ambiente FHE executado
-├── pytest.ini
-└── .gitignore
+├── requirements-fhe-lock.txt
+└── requirements-ckks-lock.txt
 ```
+
+O [adendo de 11/12/2026](docs/adendo-protocolo-2026-12-11.md) registra as definições efetivas da campanha de fechamento e complementa o protocolo histórico.
 
 ## Pré-requisitos
 
