@@ -1,0 +1,13 @@
+id,status,evidence
+comparison_keys,PASS,608 chaves ZIP/membro idênticas; totais reconciliados.
+delimiter_multicolumn,PASS,608 membros com delimitador `;`; 0 divergências de delimitador.
+company_counts,PASS,606 perfis observados; 2 zeros em membros vazios.
+cd_conta_existing,PASS,Leitura efetiva textual de CD_CONTA nos perfis não vazios; tipos-campos.csv.
+identifier_semantics_existing,PASS,"Tipos inferidos, semânticos e efetivos separados; CD_CVM/CNPJ_CIA semânticos textuais."
+ds_conta_existing,PASS,DS_CONTA com leitura efetiva textual; tipos-campos.csv.
+provenance,PASS,Proveniência estruturada e SHA-256 do ZIP em cada perfil.
+silent_parsing_failures,PASS,"608 completed, 0 issues, 0 failures; inventory_summary.json."
+zero_missing_failure_semantics,PASS,statistic_states registra 606 observed e 2 zero_observed; tipos/estados separados.
+run_traceability,PASS,"Run ID, horários, configuração, ambiente, log e manifesto persistidos."
+raw_input_hashes_for_execution,PASS,Hashes de entradas recalculados; verificacao-hashes.csv.
+historical_execution_tests,NOT_VERIFIED,Manifesto não registra testes executados como parte do run histórico; testes atuais não provam isso retroativamente.

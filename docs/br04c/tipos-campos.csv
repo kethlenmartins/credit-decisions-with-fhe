@@ -1,0 +1,6 @@
+field,members,inferred,semantic,effective
+CD_CVM,559,integer,string,string
+CNPJ_CIA,606,string,string,string
+CD_CONTA,526,"mixed(integer,number,string), mixed(number,string)",string,string
+DS_CONTA,526,"mixed(integer,string), string",string,string
+VL_CONTA,526,number,number,string
