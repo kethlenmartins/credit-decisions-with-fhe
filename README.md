@@ -1,194 +1,101 @@
-# FHE Credit Decision: Estabilidade de decisões de crédito com criptografia homomórfica
+# Fidelidade Numérica e Estabilidade Decisória na Inferência Homomórfica de Modelos de Risco Financeiro: Uma Avaliação Experimental de TFHE e CKKS
 
-## Descrição do projeto
+**Autoria registrada no manuscrito:** Kethlen Martins da Silva. Pesquisa da eletiva de Criptografia Avançada do Instituto de Tecnologia e Liderança (Inteli).
 
-Este repositório investiga como a **precisão de quantização** de modelos de risco de crédito compatíveis com **Fully Homomorphic Encryption (FHE)** influencia a **estabilidade de decisões simuladas** e o **custo computacional da inferência cifrada**.
+## Apresentação da pesquisa
 
-A proposta é comparar (1) um modelo de referência em ponto flutuante, (2) um modelo quantizado em texto claro e (3) a execução homomórfica do **mesmo modelo quantizado**. As decisões são avaliadas em políticas de cutoff de risco, aprovação por capacidade e utilidade econômica simulada.
+Esta pesquisa avalia como adaptações numéricas para inferência homomórfica alteram escores financeiros e decisões **simuladas**. Compara o modelo original em claro, o modelo adaptado em claro, a simulação do circuito e a execução cifrada. O treinamento ocorre em claro; a política é aplicada ao escore obtido após a inferência.
 
-**Pergunta central:** como a precisão de quantização de modelos de risco de crédito compatíveis com FHE afeta a estabilidade das decisões de concessão simuladas e o custo computacional da inferência criptografada?
+**Pergunta central:** como a precisão de quantização e as aproximações de TFHE e CKKS afetam a fidelidade dos escores, sua ordenação, as decisões por limiar e o custo computacional da inferência cifrada?
 
-**Situação atual (11/12/2026):** além dos smoke tests históricos, o N01 Freddie Mac possui análise numérica do teste completo em 3–12 bits. A auditoria CVM de 2023–2024 corrigiu a definição de passivo exigível e gerou novos runs TFHE e CKKS rastreáveis. O CKKS avaliou todas as 434 observações elegíveis de 2024; uma foi recortada por exceder a faixa calibrada. O inventário histórico BR04-C segue em processo separado e não é pré-requisito desses resultados. Consulte a [matriz de fechamento](docs/matriz-fechamento-2026-12-11.md) para o estado de cada feedback e o [adendo ao protocolo](docs/adendo-protocolo-2026-12-11.md) para as definições efetivamente usadas.
+## Contribuições científicas
 
-Para aquisição e inventário local dos dados públicos de companhias abertas da
-CVM (DFP, ITR e cadastro), consulte [docs/dados-cvm.md](docs/dados-cvm.md).
-Esse fluxo não cria variável-alvo nem treina modelos.
+1. Protocolo que distingue erro funcional da adaptação, diferença de simulação e erro criptográfico observado.
+2. Identidade matemática entre erro absoluto médio (MAE) e discordância decisória (DDR) integrada sobre os limiares.
+3. Avaliação da árvore N01 em 49.916 empréstimos Freddie Mac, com varredura de 3 a 12 bits e cenários de capacidade fixa.
+4. Auditoria CVM que distingue passivo total de passivo exigível e avalia uma função afim candidata em 2023–2024.
+5. Execuções TFHE em amostras determinísticas e CKKS nas 434 observações CVM elegíveis de 2024, com Run IDs e limites de interpretação.
 
-Relatórios da campanha de fechamento: [correção contábil CVM](docs/relatorio-correcao-contabil-cvm.md), [Freddie Mac](docs/relatorio-freddie-mac-2026-12-11.md), [CKKS CVM](docs/relatorio-ckks-cvm-2026-12-11.md), [diagnóstico TFHE](docs/relatorio-tfhe-diagnostico-cvm-2026-12-11.md) e [validação e pendências](docs/relatorio-validacao-2026-12-11.md). Os dados por empresa e as predições individuais são privados; estes relatórios trazem apenas agregados.
+## Arquitetura experimental
 
-## Objetivos e escopo
+As [configurações](configs/experiments/) e o [registro](experiments/registry.yaml) alimentam o [executor](src/fhe_credit/experiments/). Cada run possui ID, configuração efetiva, ambiente e manifesto com hashes. Artefatos individuais permanecem em diretórios locais ignorados pelo Git; relatórios e figuras agregadas sustentam a apresentação pública. Veja a [arquitetura do executor](docs/refactoring/executor_design.md) e o [guia de reprodução](REPRODUCIBILITY.md).
 
-- Medir a influência da quantização nas métricas preditivas e nas decisões de crédito simuladas.
-- Investigar a concentração de discordâncias na vizinhança dos limiares de aprovação.
-- Medir separadamente o custo de compilação, cifragem, inferência FHE e decifragem, quando possível.
-- Analisar compromissos entre precisão, estabilidade da decisão e latência.
-
-**Limites da pesquisa:** o dataset contém **clientes que já possuíam cartão** e resultados observados subsequentes, não novas solicitações com contrafactuais de aprovação. Portanto, este trabalho **não valida políticas reais de concessão nem estima efeitos causais**. A política é calculada **após** obter/decifrar os escores; não reivindicamos aprovação fim a fim cifrada.
-
-## Autoria
-
-- Kethlen Martins e Daniel Augusto
-- Projeto acadêmico: Criptografia avançada.
-
-Orientação e demais colaboradores: preencher quando definidos.
-
-## Estrutura do repositório
-
-```text
-fhe-credit-decision/
-├── artigo/artigo.md               # Manuscrito científico
-├── artigo/assets/                 # Figuras geradas em Python
-├── configs/experiments/           # Configurações rastreáveis
-├── docs/                          # Protocolo, dados, ambiente e relatórios
-├── experiments/04_numerical_fidelity/ # Estudo Freddie Mac
-├── experiments/07_tfhe_ckks_brazilian_finance/ # Estudo CVM
-├── src/fhe_credit/experiments/    # Executor e adaptadores
-├── tests/                         # Testes automatizados
-├── datasets/                      # Insumos locais privados
-├── data/                          # Dados UCI locais privados
-├── requirements-base.txt
-├── requirements-fhe-lock.txt
-└── requirements-ckks-lock.txt
-```
-
-O [adendo de 11/12/2026](docs/adendo-protocolo-2026-12-11.md) registra as definições efetivas da campanha de fechamento e complementa o protocolo histórico.
-
-## Pré-requisitos
-
-- Git, Python e `pip`, com suporte a `venv`.
-- Python 3.12.3 em Linux x86_64 foi a configuração usada no primeiro smoke test FHE. Outras versões devem ser verificadas antes da execução.
-- Para inferência FHE, use Linux x86_64 e Concrete ML 1.9.0. Não presuma suporte para Python 3.14 ou macOS/Apple Silicon sem uma verificação própria.
-- Acesso à Internet para baixar dependências e o conjunto UCI 350.
-- GitHub autenticado (HTTPS/SSH) para acessar este repositório privado.
-
-Dependências Python:
-
-| Ambiente | Arquivo | Conteúdo principal |
+| Camada | Caminho | Função |
 |---|---|---|
-| Baseline | `requirements-base.txt` | NumPy, pandas, scikit-learn, matplotlib, pytest, ucimlrepo |
-| FHE | `requirements-fhe.txt` | Concrete ML 1.9.0 |
+| Código científico | [`src/fhe_credit/`](src/fhe_credit/) | Preparação, métricas e adaptadores |
+| Infraestrutura | [`configs/`](configs/), [`experiments/registry.yaml`](experiments/registry.yaml) | Configurações e registro |
+| Experimentos | [`experiments/`](experiments/) | Unidades, análises e notebooks |
+| Evidência pública | [`artigo/`](artigo/), [`docs/`](docs/) | Manuscrito, handover, tabelas agregadas e figuras |
+| Resultados locais | `results/runs/` nas unidades | Manifests, modelos, CSVs e predições com restrições de publicação |
 
-> `requirements-fhe.txt` seleciona Concrete ML 1.9.0 e `requirements-fhe-lock.txt` registra o primeiro ambiente FHE executado. Registrar também versões e SHA-256 dos dados nas execuções UCI.
+## Estudo A — Freddie Mac
 
-## Inicialização em um novo computador
+O N01 usa uma árvore de decisão sobre empréstimos imobiliários historicamente originados. Treino: 2015–2017; validação: 2019; teste exploratório: 2021. O desfecho operacional e as exclusões estão na [unidade N01](experiments/04_numerical_fidelity/N01_freddie_mac_decision_tree/README.md). A avaliação em claro cobre 49.916 observações de teste em 3–12 bits. A execução FHE usa 12 observações escolhidas para cobrir as seis folhas ocupadas e regiões de limiares derivados da validação.
 
-**1. Clonar o repositório privado**
+O [handover](artigo/handover-cientifico-2026-12-11.md) registra a decomposição numérica, a correspondência de folhas, métricas de ordenação, limiares absolutos e cenários experimentais de capacidade de 10%, 25%, 50%, 75% e 90%. Essas capacidades não são políticas bancárias observadas.
 
-```bash
-git clone git@github.com:kethlenmartins/fhe-credit-decision.git
-cd fhe-credit-decision
-```
+![MAE e DDR máxima no teste Freddie Mac; figura gerada em Python.](artigo/assets/fig07_n01_precisao_20261211.png)
 
-Se usar HTTPS: `git clone https://github.com/kethlenmartins/fhe-credit-decision.git` (exige autenticação adequada).
+## Estudo B — CVM
 
-**2. Criar e ativar o ambiente do baseline**
+O estudo brasileiro usa DFP consolidadas locais de 2023 para calibração e 2024 para avaliação. A [auditoria contábil](docs/relatorio-correcao-contabil-cvm.md) verificou que BPP `2` inclui patrimônio líquido no recorte padronizado; o passivo exigível corrigido soma BPP `2.01` e `2.02`. A função **candidata** é
 
-```bash
-python3.12 -m venv .venv
-source .venv/bin/activate   # macOS / Linux
-python -m pip install --upgrade pip
-python -m pip install -r requirements-base.txt
-```
+$$
+\mathrm{ZMJ\text{-}T}=-4{,}3-4{,}5\frac{NI}{TA}+5{,}7\frac{CL+NCL}{TA}-0{,}004\frac{CA}{CL}.
+$$
 
-No Windows (PowerShell): `.venv\Scripts\Activate.ps1`. A execução FHE documentada neste projeto foi validada somente em Linux x86_64.
+Ela não é reprodução comprovada do Zmijewski original nem probabilidade calibrada de insolvência. No recorte corrigido, 429 observações de 2023 e 434 de 2024 foram elegíveis. A varredura TFHE em claro cobre as 434 linhas; a execução cifrada usa 13 linhas determinísticas. O CKKS processa as 434 em lote. Consulte a [unidade CVM](experiments/07_tfhe_ckks_brazilian_finance/README.md), o [relatório TFHE](docs/relatorio-tfhe-diagnostico-cvm-2026-12-11.md) e o [relatório CKKS](docs/relatorio-ckks-cvm-2026-12-11.md).
 
-**3. Obter os dados de forma reproduzível**
+![Erro funcional TFHE por precisão no recorte CVM; figura gerada em Python.](artigo/assets/fig08_cvm_tfhe_precisao_20261211.png)
 
-```bash
-python -m src.fhe_credit.download_data
-```
+## Principais resultados
 
-O script gera `data/raw/features.csv`, `data/raw/target.csv` e `data/raw/manifest.json`, incluindo data e hashes dos arquivos. **Os CSVs não são armazenados no Git.** Veja [documentação dos dados](docs/dados.md).
-
-**4. Executar o baseline**
-
-```bash
-PYTHONPATH=. python experiments/01_baseline.py
-```
-
-**5. Executar os testes**
-
-```bash
-python -m pytest -q
-```
-
-## Ambiente FHE reproduzido
-
-Crie um ambiente separado para não alterar o baseline. Os comandos abaixo reproduzem a configuração usada no smoke test em Linux x86_64:
-
-```bash
-python3.12 -m venv .venv-fhe
-source .venv-fhe/bin/activate
-python -m pip install --upgrade pip
-python -m pip install -r requirements-base.txt
-python -m pip install torch==2.3.1 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r requirements-fhe.txt
-python -m pip install --force-reinstall --no-deps "numpy==1.26.4" "contourpy==1.3.1"
-```
-
-`requirements-fhe-lock.txt` é o snapshot das versões instaladas na execução validada. Ele é um registro do ambiente, não substitui os comandos acima, pois o PyTorch CPU usa um índice próprio.
-
-Execute o smoke test sintético:
-
-```bash
-PYTHONPATH=. .venv-fhe/bin/python experiments/02_fhe_smoke.py
-```
-
-O comando deve terminar com `FHE execute completed` e criar `results/02_fhe_smoke.json` e `.csv`. Esses arquivos são locais e ignorados pelo Git.
-
-Após o download UCI e sem alterar hiperparâmetros, a primeira verificação no dataset real usa uma única observação de teste predefinida:
-
-```bash
-PYTHONPATH=. .venv-fhe/bin/python experiments/03_fhe_uci_smoke.py
-```
-
-Ele compara apenas rótulos do modelo float e do modelo Concrete ML com `n_bits=3`; não mede equivalência de probabilidades, desempenho preditivo ou políticas.
-
-> Limitação conhecida: `python -m pip check` emite um aviso de plataforma para `xgboost==1.6.2`, embora o pacote, Concrete ML e os smoke tests tenham sido importados e executados neste ambiente. Registre esse aviso ao reproduzir o experimento.
-
-## Documentação e navegação
-
-| O que você procura? | Onde encontrar |
+| Achado observado | Evidência |
 |---|---|
-| Pergunta, hipóteses e desenho experimental | [artigo/protocolo-experimental.md](artigo/protocolo-experimental.md) |
-| Artigos lidos e sua relação com o projeto | [artigo/trabalhos-relacionados.md](artigo/trabalhos-relacionados.md) |
-| Matriz comparativa e rastreabilidade bibliográfica | [artigo/matriz-bibliografica.csv](artigo/matriz-bibliografica.csv) |
-| Redação científica em andamento | [artigo/artigo.md](artigo/artigo.md) |
-| Instalação e continuidade em outro computador | [docs/ambiente.md](docs/ambiente.md) |
-| Fonte, download e integridade dos dados | [docs/dados.md](docs/dados.md) |
-| Scripts, políticas e benchmarks | `src/fhe_credit/`, `experiments/`, `tests/` |
+| A árvore N01 preservou a ordenação e as cinco seleções por capacidade a partir de 9 bits neste teste; limiares absolutos ainda puderam discordar. | [Tabelas e Run IDs](artigo/handover-cientifico-2026-12-11.md) |
+| A DDR máxima do N01 foi `0,725779` de 8 a 12 bits em um intervalo estreito; a DDR integrada coincidiu numericamente com o MAE. | [Relatório Freddie Mac](docs/relatorio-freddie-mac-2026-12-11.md) |
+| `BPP[2]/TA=1` nas contas completas e pareadas de 2023–2024; a definição anterior incluía patrimônio líquido. | [Correção contábil](docs/relatorio-correcao-contabil-cvm.md) |
+| No CKKS CVM, uma razão `CA/CL=3334` excedeu a faixa calibrada e concentrou o erro funcional; o MAE criptográfico completo foi `5,3782574×10⁻⁶`. | [Relatório CKKS](docs/relatorio-ckks-cvm-2026-12-11.md) |
+| BR04-C terminou com 33 ZIPs, 608 CSVs internos e 68.119.565 linhas; não produziu uma população empresa-ano vinculada. | [Síntese BR04-C](artigo/sintese-dados-cvm-br04c.md) |
 
-## Metodologia resumida
+## Fundamentação matemática
 
-1. Dividir os dados em treino/validação/teste (60/20/20, estratificados, semente 42).
-2. Treinar uma árvore rasa de referência; quantizar conforme suporte do Concrete ML.
-3. Comparar a referência com a execução quantizada em texto claro para isolar o efeito de quantização e treinamento.
-4. Comparar o **mesmo modelo** em claro e FHE para verificar consistência criptográfica.
-5. Avaliar políticas pós-inferência: cutoff, capacidade fixa e utilidade simulada.
-6. Medir latência FHE em amostra documentada; não extrapolar medidas de um único dispositivo como universais.
+Para escores de referência `r_i` e adaptados `q_i`, `MAE = (1/n) Σ_i |q_i-r_i|`. Sob aprovação por limiar absoluto `τ`, `DDR(τ) = (1/n) Σ_i 1{(r_i≤τ) ≠ (q_i≤τ)}`. Integrando sobre todo o domínio dos escores, `∫ DDR(τ)dτ = MAE`. Uma integral pequena pode coexistir com DDR alta em um intervalo estreito. Para capacidade `k`, aprovam-se os `k` menores escores com desempate pelo índice original. [Definições de Overlap@k e Jaccard](artigo/handover-cientifico-2026-12-11.md) e demonstração detalhada estão no handover e no [manuscrito](artigo/artigo.md).
 
-**Atenção metodológica:** o baseline exploratório já avaliou métricas na partição de teste. Antes dos experimentos confirmatórios, será necessário congelar parâmetros e protocolo sem usar essa partição para ajustar decisões; registrar o caráter exploratório desses resultados.
+## Organização do repositório e índice dos experimentos
 
-## Histórico de entregas
+O [índice científico](artigo/README.md), o [índice da documentação](docs/README.md) e o [índice dos experimentos](experiments/README.md) orientam a navegação. Caminhos de runs e manuscritos históricos foram preservados.
 
-| Versão | Entrega | Estado |
-|---|---|---|
-| 0.1 | Repositório, download UCI, baseline e testes de políticas | Executado localmente; evidência fornecida no desenvolvimento |
-| 0.2 | Estrutura do artigo, bibliografia e guia de ambiente | Preparado para revisão/publicação |
-| 0.3 | Smoke test FHE real, UCI com uma observação e snapshot do ambiente | Executado localmente |
-| 0.4 | Grade de quantização, políticas e análise de sensibilidade | Planejado |
-| 1.0 | Artigo e experimentos reproduzíveis | Planejado |
+| Unidade | Escopo |
+|---|---|
+| [N01](experiments/04_numerical_fidelity/N01_freddie_mac_decision_tree/README.md) | Árvore Freddie Mac, Concrete ML, decisões simuladas |
+| [CVM 2023–2024](experiments/07_tfhe_ckks_brazilian_finance/README.md) | Contabilidade, TFHE e CKKS |
+| [BR04-B/C](experiments/05_cvm_data_inventory/README.md) | Inventário estrutural CVM |
+| [CK01–CK05](experiments/02_library_validation/README.md) | Verificações técnicas CKKS limitadas |
+| [HIST01–HIST03](experiments/historical/README.md) | Baseline e smoke tests históricos |
 
-## Execução reproduzível por unidade experimental
+## Instalação e reprodutibilidade
 
-O registro ativo de unidades está em [experiments/registry.yaml](experiments/registry.yaml). Para usar o interpretador local disponível, prefira `venv/bin/python`; não presuma que `python` esteja no `PATH`.
+Use ambientes separados para baseline, Concrete ML e CKKSML. Versões e compatibilidade constam de [docs/ambiente.md](docs/ambiente.md), dos arquivos `requirements-*.txt` e dos manifests. A execução FHE documentada usou Linux x86_64. Dados e condições de obtenção: [UCI](docs/dados.md), [Freddie Mac](docs/dataset_audit/freddie_mac_sample_vs_full.md) e [CVM](docs/dados-cvm.md). ZIPs locais, CSVs por companhia e predições individuais não são publicados aqui.
 
 ```bash
+python3.12 -m venv venv
+venv/bin/python -m pip install -r requirements-base.txt
 PYTHONPATH=src venv/bin/python -m fhe_credit.experiments list
-PYTHONPATH=src venv/bin/python -m fhe_credit.experiments plan --config experiments/historical/HIST01_uci_plaintext_baseline/config.yaml
-PYTHONPATH=src venv/bin/python -m fhe_credit.experiments run --config experiments/historical/HIST01_uci_plaintext_baseline/config.yaml --execute
+PYTHONPATH=src venv/bin/python -m fhe_credit.experiments validate --config configs/experiments/cvm_accounting_2023_2024.yaml
+PYTHONPATH=. venv/bin/python -m pytest -q
 ```
 
-O último comando requer os dados UCI locais e cria uma execução privada com `Run ID` na unidade HIST01. Para verificar uma execução, use `analyze` ou `verify` com o ID explícito. Veja [REPRODUCIBILITY.md](REPRODUCIBILITY.md) e [experiments/README.md](experiments/README.md).
+Para reproduzir um run, obtenha os insumos da unidade, execute explicitamente `run --execute` e depois `verify --run-id RUN_ID`. **Consultar ou validar não reexecuta FHE.** O [guia passo a passo](REPRODUCIBILITY.md) distingue ambientes e runs históricos.
 
-Os smoke tests históricos estão organizados como HIST02 e HIST03. Seus relatórios legados podem ser importados para um Run ID novo sem executar FHE; os resultados continuam históricos e não são benchmarks. O procedimento completo para novas unidades está em [experiments/README.md](experiments/README.md).
+## Limitações
+
+Freddie Mac contém empréstimos já concedidos, sem contrafactual de rejeição. DFP/CVM não contém rótulo validado de inadimplência ou insolvência para esta função. As políticas são simuladas. As amostras TFHE cifradas são pequenas e não estimam taxa de falha; os tempos locais não formam comparação controlada entre TFHE e CKKS. A equivalência de segurança das configurações não foi demonstrada. BR04-C é estrutural e não autoriza modelagem longitudinal sem vinculação adicional. Veja as [pendências](artigo/handover-cientifico-2026-12-11.md) e a [validação BR04-C](docs/br04c/relatorio-final.md).
+
+## Documentação científica e artigo oficial
+
+O [manuscrito oficial em Markdown](artigo/artigo.md) é a versão textual atual. O [handover](artigo/handover-cientifico-2026-12-11.md) reúne tabelas, Run IDs e definições. O [adendo metodológico](docs/adendo-protocolo-2026-12-11.md) registra as definições da campanha final. A [estrutura LaTeX para Overleaf](artigo/latex/README.md) é um **modelo de migração**, sem a fundamentação LIT01–LIT09/SYN01 incorporada; não substitui o manuscrito.
+
+## Citação
+
+Para citar esta versão, use o título acima, a autora indicada no [manuscrito](artigo/artigo.md), o repositório e o commit consultado. DOI, licença e publicação formal não estão declarados neste repositório.

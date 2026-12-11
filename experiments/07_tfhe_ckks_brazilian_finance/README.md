@@ -1,6 +1,6 @@
-# Comparação emergencial TFHE--CKKS: Zmijewski em DFP/CVM
+# CVM 2023–2024 — função afim, TFHE e CKKS
 
-Recorte técnico mínimo de DFP consolidadas locais da CVM, 2023 para treino e
+Recorte técnico de DFP consolidadas locais da CVM, 2023 para calibração e
 2024 para teste. Não é um modelo de inadimplência observado ou risco real.
 
 ```bash
@@ -22,4 +22,9 @@ PYTHONPATH=. .venv-ckks/bin/python -m src.fhe_credit.experiments --project-root 
 PYTHONPATH=. .venv-fhe/bin/python -m src.fhe_credit.experiments --project-root . run --config configs/experiments/cvm_tfhe_affine_2024.yaml --execute
 ```
 
-Relatórios: `docs/relatorio-correcao-contabil-cvm.md`, `docs/relatorio-ckks-cvm-2026-12-11.md` e `docs/relatorio-tfhe-diagnostico-cvm-2026-12-11.md`.
+Relatórios: [correção contábil](../../docs/relatorio-correcao-contabil-cvm.md),
+[CKKS](../../docs/relatorio-ckks-cvm-2026-12-11.md),
+[TFHE](../../docs/relatorio-tfhe-diagnostico-cvm-2026-12-11.md) e
+[handover científico](../../artigo/handover-cientifico-2026-12-11.md).
+O [notebook de análise](analysis.ipynb) consulta resultados existentes; CSVs por
+companhia, predições e artefatos de biblioteca permanecem locais e privados.

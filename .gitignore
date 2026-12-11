@@ -14,14 +14,13 @@ experiments/**/.ipynb_checkpoints/
 *.nbconvert.ipynb
 
 # Dados e documentação restritos obtidos localmente
-/datasets/
-!/datasets/
+/datasets/*
 !/datasets/cvm/
+/datasets/cvm/*
 !/datasets/cvm/README.md
 !/datasets/cvm/.gitkeep
-/datasets/cvm/raw/
-/datasets/cvm/metadata/
-/datasets/cvm/processed/
+/dataset-audits-prompt.md
+/libs-audit-prompt.md
 /ckksml/
 data/raw/*
 data/interim/*

@@ -9,3 +9,13 @@ PYTHONPATH=src .venv-fhe/bin/python -m fhe_credit.experiments run --config exper
 ```
 
 O run gera resultados privados por Run ID. Não versionar predições, modelo, dados nem artefatos FHE.
+
+A campanha estratificada usa [`config_stratified.yaml`](config_stratified.yaml);
+a sensibilidade de `p_error` usa [`config_sensitivity.yaml`](config_sensitivity.yaml).
+[`analyze_full_test.py`](analyze_full_test.py) avalia os 49.916 escores em 3–12 bits;
+[`decompose_components.py`](decompose_components.py) verifica a decomposição
+por caminho/folha, e [`analyze_capacity.py`](analyze_capacity.py) calcula os cinco
+cenários experimentais de capacidade fixa. As duas últimas análises derivam do
+run estratificado, não possuem Run ID próprio do executor e guardam hashes das
+entradas persistidas. Consulte o [handover](../../../artigo/handover-cientifico-2026-12-11.md)
+para os resultados completos, definições e limites.
